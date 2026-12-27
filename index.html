@@ -3709,6 +3709,22 @@
         }[ch]));
       }
 
+      // Prevent CSV / Excel Formula Injection (CWE-1236) on untrusted strings (customer names, transcripts, etc.)
+      function safeSpreadsheetText(val) {
+        const s = String(val ?? "");
+        if (!s) return "";
+        // Preserve plain numbers (including negative decimals like -12.50)
+        if (/^-?\d+(?:\.\d+)?$/.test(s.trim())) return s;
+        if (/^[=+\-@\t\r]/.test(s)) return "'" + s;
+        return s;
+      }
+      function safeCsvCell(val) {
+        return `"${safeSpreadsheetText(val).replace(/"/g, '""')}"`;
+      }
+      function safeXlsCell(val) {
+        return escapeHtml(safeSpreadsheetText(val));
+      }
+
       function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
       function formatQty(n) { return String(round2(n)); }
 
@@ -3818,38 +3834,46 @@
         "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
         "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
         "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
-        "ek": 1, "aik": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4,
-        "paanch": 5, "panch": 5, "chhe": 6, "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
-        "half": 0.5, "adha": 0.5, "aadha": 0.5, "quarter": 0.25, "pauna": 0.75,
+        "ek": 1, "aik": 1, "do": 2, "don": 2, "dona": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4,
+        "paanch": 5, "panch": 5, "pach": 5, "chhe": 6, "che": 6, "saha": 6, "saat": 7, "sat": 7,
+        "aath": 8, "ath": 8, "nau": 9, "das": 10, "daha": 10,
+        "akara": 11, "gyarah": 11, "bara": 12, "barah": 12, "tera": 13, "terah": 13,
+        "chauda": 14, "chaudah": 14, "pandhra": 15, "pandrah": 15, "sola": 16, "solah": 16,
+        "satra": 17, "satrah": 17, "athra": 18, "atharah": 18, "ekonis": 19, "unnis": 19, "vis": 20, "bees": 20,
+        "half": 0.5, "adha": 0.5, "aadha": 0.5, "ardha": 0.5, "ardhi": 0.5,
+        "deed": 1.5, "dedh": 1.5, "quarter": 0.25, "pav": 0.25, "pauna": 0.75,
         "single": 1, "double": 2, "triple": 3
       };
 
       const UNIT_WORDS = new Set([
         "qt", "qty", "quantity", "plate", "plates", "pc", "pcs", "piece", "pieces",
         "glass", "glasses", "cup", "cups", "bowl", "bowls", "bottle", "bottles",
-        "full", "serving", "servings", "nos", "portion", "portions"
+        "full", "serving", "servings", "nos", "portion", "portions", "nag", "wati", "katori"
       ]);
 
       const REMOVE_WORDS = new Set([
         "remove", "removed", "cancel", "cancelled", "delete", "deleted", "minus", "drop",
-        "hatao", "hatado", "hata", "nikalo", "nikaldo", "without", "less", "reduce", "kam"
+        "hatao", "hatado", "hata", "nikalo", "nikaldo", "without", "less", "reduce", "kam",
+        "kadha", "kadh", "kadhun", "kami", "vaja", "nako"
       ]);
 
       const UPDATE_WORDS = new Set([
-        "update", "change", "set", "modify", "edit", "replace", "badlo", "karo"
+        "update", "change", "set", "modify", "edit", "replace", "badlo", "badla", "karo"
       ]);
 
       const REPEAT_WORDS = new Set([
-        "add", "more", "again", "repeat", "same", "extra", "another", "plus"
+        "add", "more", "again", "repeat", "same", "extra", "another", "plus",
+        "aankhi", "ajun", "punha"
       ]);
 
       const FILLER_WORDS = new Set([
         "please", "plz", "pls", "kindly", "give", "me", "i", "want", "wanted", "would", "like",
-        "can", "could", "you", "have", "get", "also", "and", "aur", "with", "some", "the", "a",
+        "can", "could", "you", "have", "get", "also", "and", "aur", "ani", "aani", "with", "some", "the", "a",
         "an", "to", "for", "of", "from", "into", "in", "on", "at", "by", "my", "this", "that",
         "put", "keep", "make", "it", "ok", "okay", "yes", "yeah", "yep", "hi", "hello", "hey",
-        "namaste", "bhaiya", "bhai", "sir", "madam", "maam", "ji", "boss", "bro",
-        "chahiye", "chaiye", "lao", "laao", "banao", "bana", "dalo", "daalo", "then",
+        "namaste", "bhaiya", "bhai", "dada", "bhau", "sir", "madam", "maam", "ji", "boss", "bro",
+        "chahiye", "chaiye", "lao", "laao", "banao", "bana", "dalo", "daalo", "dya", "pahije", "havi",
+        "ahe", "ahet", "hai", "hain", "krupaya", "sanga", "dakhva", "la", "madhe", "var", "then",
         "next", "now", "order", "cart", "basket", "bill", "item", "items", "dish", "dishes",
         "uh", "uhh", "um", "umm", "hmm", "er", "ah", "actually", "just", "need", "is", "are",
         "here", "there", "ya", "or", "bhi", "only", "mein", "par", "pe", "show", "view", "open", "check",
@@ -4214,92 +4238,169 @@
       const DEVANAGARI_DIGITS = { "०": "0", "१": "1", "२": "2", "३": "3", "४": "4", "५": "5", "६": "6", "७": "7", "८": "8", "९": "9" };
       const DEVANAGARI_MAP = [
         // Multi-word dishes first (longest match priority!)
-        ["पनीर बटर मसाला", "paneer butter masala"],
-        ["चिकन टिक्का मसाला", "chicken tikka masala"],
-        ["चिकन टिक्का", "chicken tikka masala"],
-        ["दाल तडका", "dal tadka"], ["दाल तड़का", "dal tadka"], ["डाळ तडका", "dal tadka"],
-        ["दाल मखनी", "dal makhani"], ["दाल मखणी", "dal makhani"], ["डाळ मखनी", "dal makhani"],
-        ["दाल फ्राय", "dal fry"], ["दाल फ्राई", "dal fry"], ["डाळ फ्राय", "dal fry"],
-        ["मिक्स व्हेज", "mix veg"], ["मिक्स वेज", "mix veg"],
-        ["चना मसाला", "chana masala"], ["छोले", "chana masala"],
-        ["कढई पनीर", "kadai paneer"], ["कड़ाही पनीर", "kadai paneer"], ["कडाई पनीर", "kadai paneer"],
-        ["शाही पनीर", "shahi paneer"],
-        ["पनीर टिक्का", "paneer tikka"],
+        ["पनीर बटर मसाला", "paneer butter masala"], ["पनीर बटर", "paneer butter masala"],
+        ["चिकन टिक्का मसाला", "chicken tikka masala"], ["चिकन टिका मसाला", "chicken tikka masala"],
+        ["चिकन टिक्का", "chicken tikka masala"], ["चिकन टिका", "chicken tikka masala"],
+        ["दाल तडका", "dal tadka"], ["डाळ तडका", "dal tadka"], ["दाल तड़का", "dal tadka"], ["दालतडका", "dal tadka"], ["डाळतडका", "dal tadka"],
+        ["दाल मखनी", "dal makhani"], ["दाल मखणी", "dal makhani"], ["डाळ मखनी", "dal makhani"], ["डाळ मखणी", "dal makhani"], ["दाल माखनी", "dal makhani"], ["डाळ माखनी", "dal makhani"], ["दालमखनी", "dal makhani"],
+        ["दाल फ्राय", "dal fry"], ["दाल फ्राई", "dal fry"], ["दाल फ्राइ", "dal fry"], ["डाळ फ्राय", "dal fry"], ["दालफ्राय", "dal fry"], ["डाळफ्राय", "dal fry"],
+        ["मिक्स व्हेज", "mix veg"], ["मिक्स वेज", "mix veg"], ["मिक्स भाजी", "mix veg"], ["मिश्र भाजी", "mix veg"],
+        ["चना मसाला", "chana masala"], ["चणा मसाला", "chana masala"], ["छोले मसाला", "chana masala"], ["छोले", "chana masala"],
+        ["कढई पनीर", "kadai paneer"], ["कढाई पनीर", "kadai paneer"], ["कडाई पनीर", "kadai paneer"], ["कराई पनीर", "kadai paneer"], ["कड़ाही पनीर", "kadai paneer"],
+        ["शाही पनीर", "shahi paneer"], ["शाहि पनीर", "shahi paneer"],
+        ["पनीर टिक्का", "paneer tikka"], ["पनीर टिका", "paneer tikka"],
         ["बटर चिकन", "butter chicken"],
-        ["चिकन बिर्याणी", "chicken biryani"], ["चिकन बिरयानी", "chicken biryani"],
-        ["व्हेज बिर्याणी", "veg biryani"], ["वेज बिरयानी", "veg biryani"],
-        ["बटर नान", "butter naan"], ["गार्लिक नान", "garlic naan"],
-        ["तंदुरी रोटी", "tandoori roti"], ["तंदूरी रोटी", "tandoori roti"],
+        ["चिकन बिर्याणी", "chicken biryani"], ["चिकन बिरयानी", "chicken biryani"], ["चिकन बिरियानी", "chicken biryani"],
+        ["व्हेज बिर्याणी", "veg biryani"], ["वेज बिरयानी", "veg biryani"], ["व्हेज बिरियानी", "veg biryani"], ["वेज बिरियानी", "veg biryani"],
+        ["बटर नान", "butter naan"], ["बटरनान", "butter naan"], ["गार्लिक नान", "garlic naan"],
+        ["तंदुरी रोटी", "tandoori roti"], ["तंदूरी रोटी", "tandoori roti"], ["तंदूर रोटी", "tandoori roti"], ["बटर रोटी", "tandoori roti"],
         ["लच्छा पराठा", "laccha paratha"], ["लछा पराठा", "laccha paratha"],
-        ["जीरा राईस", "jeera rice"], ["जीरा राइस", "jeera rice"], ["जिरा राईस", "jeera rice"], ["जिरा भात", "jeera rice"], ["जीरा भात", "jeera rice"],
-        ["साधा भात", "plain rice"], ["प्लेन राईस", "plain rice"], ["प्लेन राइस", "plain rice"], ["सादा चावल", "plain rice"],
-        ["मसाला पापड", "masala papad"], ["मसाला पापड़", "masala papad"],
-        ["व्हेज रायता", "veg raita"], ["वेज रायता", "veg raita"], ["बूंदी रायता", "veg raita"],
-        ["ग्रीन सॅलड", "green salad"], ["सॅलड", "green salad"], ["सलाद", "green salad"],
-        ["कोल्ड कॉफी", "cold coffee"], ["कॉफी", "cold coffee"],
-        ["गोड लस्सी", "sweet lassi"], ["मीठी लस्सी", "sweet lassi"], ["लस्सी", "sweet lassi"],
-        ["मसाला चहा", "masala chai"], ["मसाला चाय", "masala chai"], ["चहा", "masala chai"], ["चाय", "masala chai"],
-        ["पाण्याची बाटली", "mineral water"], ["मिनरल वॉटर", "mineral water"], ["बिसलेरी", "mineral water"], ["पाणी", "mineral water"], ["पानी", "mineral water"],
-        ["गुलाब जामून", "gulab jamun"], ["गुलाब जामुन", "gulab jamun"],
-        // Single-word dishes
-        ["बिर्याणी", "biryani"], ["बिरयानी", "biryani"],
-        ["रोटी", "roti"], ["चपाती", "roti"], ["पोळी", "roti"], ["नान", "naan"], ["पराठा", "paratha"],
-        ["भात", "rice"], ["चावल", "rice"], ["पापड", "papad"], ["पापड़", "papad"], ["रायता", "raita"],
+        ["जीरा राईस", "jeera rice"], ["जीरा राइस", "jeera rice"], ["जिरा राईस", "jeera rice"], ["जिरा राइस", "jeera rice"], ["जिरा भात", "jeera rice"], ["जीरा भात", "jeera rice"], ["जीराराईस", "jeera rice"], ["जिराराइस", "jeera rice"],
+        ["साधा भात", "plain rice"], ["प्लेन राईस", "plain rice"], ["प्लेन राइस", "plain rice"], ["स्टीम राईस", "plain rice"], ["स्टीम राइस", "plain rice"], ["सादा चावल", "plain rice"],
+        ["मसाला पापड", "masala papad"], ["मसाला पापड़", "masala papad"], ["रोस्टेड पापड", "masala papad"],
+        ["व्हेज रायता", "veg raita"], ["वेज रायता", "veg raita"], ["बूंदी रायता", "veg raita"], ["बुंदी रायता", "veg raita"],
+        ["ग्रीन सॅलड", "green salad"], ["हिरवे सॅलड", "green salad"], ["सॅलड", "green salad"], ["सलाड", "green salad"], ["सलाद", "green salad"],
+        ["कोल्ड कॉफी", "cold coffee"], ["कोल्ड काफी", "cold coffee"], ["थंड कॉफी", "cold coffee"], ["कॉफी", "cold coffee"],
+        ["गोड लस्सी", "sweet lassi"], ["मीठी लस्सी", "sweet lassi"], ["स्वीट लस्सी", "sweet lassi"], ["लस्सी", "sweet lassi"], ["लसी", "sweet lassi"],
+        ["मसाला चहा", "masala chai"], ["मसाला चाय", "masala chai"], ["कडक चहा", "masala chai"], ["चहा", "masala chai"], ["चाय", "masala chai"],
+        ["पाण्याची बाटली", "mineral water"], ["पाणी बाटली", "mineral water"], ["पानी की बोतल", "mineral water"], ["पानी बोतल", "mineral water"],
+        ["मिनरल वॉटर", "mineral water"], ["मिनरल वाटर", "mineral water"], ["वॉटर बॉटल", "mineral water"], ["बिसलेरी", "mineral water"], ["पाणी", "mineral water"], ["पानी", "mineral water"],
+        ["गुलाब जामून", "gulab jamun"], ["गुलाब जामुन", "gulab jamun"], ["गुलाब जाम", "gulab jamun"], ["गुलाबजाम", "gulab jamun"], ["गुलाबजामुन", "gulab jamun"],
+        // Single-word dishes & hybrid Devanagari+English parts (allows e.g. "पनीर butter masala", "दाल fry", "chicken बिर्याणी")
+        ["मेनू", "menu"], ["मेन्यू", "menu"], ["मेनु", "menu"], ["डिशेस", "menu"],
+        ["बिर्याणी", "biryani"], ["बिरयानी", "biryani"], ["बिरियानी", "biryani"],
+        ["रोटी", "roti"], ["चपाती", "roti"], ["पोळी", "roti"], ["फुल्का", "roti"], ["फुलका", "roti"],
+        ["नान", "naan"], ["पराठा", "paratha"], ["लच्छा", "laccha"], ["गार्लिक", "garlic"],
+        ["भात", "rice"], ["चावल", "rice"], ["राईस", "rice"], ["राइस", "rice"], ["जीरा", "jeera"], ["जिरा", "jeera"],
+        ["पापड", "papad"], ["पापड़", "papad"], ["रायता", "raita"], ["दही", "raita"],
+        ["पनीर", "paneer"], ["बटर", "butter"], ["चिकन", "chicken"], ["मसाला", "masala"],
+        ["दाल", "dal"], ["डाळ", "dal"], ["तडका", "tadka"], ["फ्राय", "fry"], ["फ्राई", "fry"],
+        ["मखनी", "makhani"], ["मखणी", "makhani"], ["तंदूरी", "tandoori"], ["तंदुरी", "tandoori"],
+        ["व्हेज", "veg"], ["वेज", "veg"], ["मिक्स", "mix"], ["शाही", "shahi"], ["कढई", "kadai"], ["कडाई", "kadai"],
+        ["टिक्का", "tikka"], ["टिका", "tikka"], ["चना", "chana"], ["चणा", "chana"],
+        ["कोल्ड", "cold"], ["गुलाब", "gulab"], ["जामुन", "jamun"], ["जामून", "jamun"],
+        ["ग्रीन", "green"], ["प्लेन", "plain"], ["स्वीट", "sweet"],
 
         // Marathi / Hindi reports & earnings phrases
         ["आजची कमाई", "today earnings"], ["आज की कमाई", "today earnings"],
         ["कमाई रिपोर्ट", "earnings report"], ["सेल्स रिपोर्ट", "sales report"],
         ["कमाई", "earnings"], ["रिपोर्ट", "reports"],
-        // Multi-word commands (Marathi & Hindi)
+
+        // Multi-word bill generation phrases (MUST come before single-word polite fillers!)
         ["अंतिम बिल", "final bill"], ["फायनल बिल", "final bill"], ["फाइनल बिल", "final bill"],
-        ["काढून टाका", "remove"], ["हटा दो", "remove"], ["निकाल दो", "remove"], ["कमी करा", "remove"], ["कम करो", "remove"],
+        ["बिल जनरेट करा", "final bill"], ["बिल जनरेट करो", "final bill"],
+        ["बिल प्रिंट करा", "final bill"], ["बिल प्रिंट करो", "final bill"],
+        ["बिल बनवा", "final bill"], ["बिल बनाओ", "final bill"], ["बिल बना दो", "final bill"],
+        ["बिल करा", "final bill"], ["बिल करो", "final bill"], ["बिल द्या", "final bill"], ["बिल दो", "final bill"],
+        ["बिल काढा", "final bill"], ["बिल निकालो", "final bill"], ["बिल निकाल दो", "final bill"],
+        ["हिशोब करा", "final bill"], ["हिसाब करो", "final bill"], ["हिसाब दो", "final bill"], ["हिसाब", "final bill"], ["हिशोब", "final bill"],
+
+        // Multi-word table free / close phrases
+        ["मोकळे करा", "close"], ["मोकाळे करा", "close"], ["मोकळा करा", "close"], ["मोकळं करा", "close"],
+        ["रिकामा करा", "close"], ["रिकामं करा", "close"], ["रिकामे करा", "close"],
+        ["खाली करा", "close"], ["खाली करो", "close"], ["बंद करा", "close"], ["बंद करो", "close"],
+        ["फ्री करा", "close"], ["फ्री करो", "close"], ["क्लोज करा", "close"], ["क्लोज करो", "close"],
+        ["सेटल करा", "close"], ["सेटल करो", "close"],
+
+        // Multi-word remove / update / clear / add commands
+        ["काढून टाका", "remove"], ["काढून टाक", "remove"], ["हटा दो", "remove"], ["निकाल दो", "remove"],
+        ["कमी करा", "remove"], ["कमी कर", "remove"], ["कम करो", "remove"],
+        ["डिलीट करा", "delete"], ["डिलीट करो", "delete"], ["कॅन्सल करा", "cancel"], ["कैंसल करो", "cancel"], ["रद्द करा", "cancel"], ["रद्द करो", "cancel"],
+        ["माइनस करा", "remove"], ["मायनस करा", "remove"], ["मत डालो", "no"], ["मत दो", "no"],
+        ["अपडेट करा", "update"], ["अपडेट करो", "update"], ["चेंज करा", "update"], ["चेंज करो", "update"], ["बदल करा", "update"],
+        ["अ‍ॅड करा", "add"], ["अॅड करा", "add"], ["ऍड करा", "add"], ["ऐड करो", "add"], ["ऐड कर", "add"], ["जोड करा", "add"],
+        ["कार्ट साफ करा", "clear cart"], ["कार्ट साफ करो", "clear cart"],
+        ["कार्ट खाली करा", "clear cart"], ["कार्ट खाली करो", "clear cart"],
+        ["कार्ट क्लिअर करा", "clear cart"], ["सर्व काढा", "clear cart"], ["सगळे काढा", "clear cart"], ["सब हटाओ", "clear cart"], ["सब हटा दो", "clear cart"],
         ["दे दो", " "], ["लगा दो", " "], ["कर दो", " "], ["भेज दो", " "], ["डाल दो", " "], ["बना दो", " "],
-        ["बंद करा", "close"], ["मोकळे करा", "close"], ["मोकाळे करा", "close"], ["बंद करो", "close"], ["खाली करा", "close"], ["खाली करो", "close"],
+
+        // Table status queries (Marathi & Hindi)
+        ["सर्व टेबल दाखवा", "all tables"], ["सगळे टेबल दाखवा", "all tables"], ["सभी टेबल दिखाओ", "all tables"],
         ["सर्व टेबल", "all tables"], ["सगळे टेबल", "all tables"], ["सभी टेबल", "all tables"],
-        ["किती टेबल रिकामे", "how many tables are empty"], ["किती टेबल खाली", "how many tables are empty"], ["कितने टेबल खाली", "how many tables are empty"],
+        ["किती टेबल रिकामे आहेत", "how many tables are empty"], ["किती टेबल रिकामे", "how many tables are empty"],
+        ["किती टेबल खाली आहेत", "how many tables are empty"], ["किती टेबल खाली", "how many tables are empty"],
+        ["कितने टेबल खाली हैं", "how many tables are empty"], ["कितने टेबल खाली है", "how many tables are empty"], ["कितने टेबल खाली", "how many tables are empty"],
+        ["कोणते टेबल रिकामे", "empty tables"], ["कोणता टेबल रिकामा", "empty tables"], ["कौन सा टेबल खाली", "empty tables"],
         ["रिकामे टेबल", "empty tables"], ["रिकामी टेबल", "empty tables"], ["खाली टेबल", "empty tables"],
-        ["किती बिल पेंडिंग", "how many pending bills"], ["कितने बिल पेंडिंग", "how many pending bills"],
-        ["पेंडिंग बिल", "pending bills"], ["चालू बिल", "pending bills"], ["बाकी बिल", "pending bills"],
+        ["किती बिल पेंडिंग आहेत", "how many pending bills"], ["किती बिल पेंडिंग", "how many pending bills"],
+        ["कितने बिल पेंडिंग हैं", "how many pending bills"], ["कितने बिल पेंडिंग है", "how many pending bills"], ["कितने बिल पेंडिंग", "how many pending bills"],
+        ["पेंडिंग बिल", "pending bills"], ["पेंडिंग टेबल", "pending bills"], ["चालू बिल", "pending bills"], ["बाकी बिल", "pending bills"],
         ["नवीन कस्टमर", "new customer"], ["नवीन बिल", "new bill"], ["नया बिल", "new bill"], ["नया कस्टमर", "new customer"],
-        ["कार्ट साफ करा", "clear cart"], ["कार्ट खाली करा", "clear cart"], ["कार्ट खाली करो", "clear cart"],
-        ["कार्ट दाखवा", "cart"], ["कार्ट दिखाओ", "cart"], ["बिल बनवा", "final bill"], ["बिल बनाओ", "final bill"],
+        ["कार्ट दाखवा", "cart"], ["कार्ट दिखाओ", "cart"],
         ["मागे जा", "undo"], ["परत घ्या", "undo"],
 
+        // Units (Marathi & Hindi)
+        ["प्लेट", "plate"], ["प्लेटा", "plate"], ["नग", "pc"], ["पीस", "pc"],
+        ["ग्लास", "glass"], ["कप", "cup"], ["बाटली", "bottle"], ["बॉटल", "bottle"], ["बोतल", "bottle"],
+        ["बाऊल", "bowl"], ["कटोरी", "bowl"], ["वाटी", "bowl"], ["हाफ", "half"], ["फुल", "full"], ["क्वार्टर", "qt"],
+
         // Single-word commands & confirmations
-        ["टेबल", "table"], ["मेज", "table"], ["नंबर", "number"],
+        ["टेबल्स", "tables"], ["टेबल्स्", "tables"], ["टेबल", "table"], ["मेज", "table"], ["नंबर", "number"], ["क्र", "number"],
         ["पार्सल", "takeaway"], ["टेकअवे", "takeaway"],
         ["बिल", "bill"], ["कार्ट", "cart"], ["यादी", "cart"],
-        ["काढा", "remove"], ["काढ", "remove"], ["हटाओ", "remove"], ["हटा", "remove"], ["निकालो", "remove"], ["डिलीट", "delete"], ["कॅन्सल", "cancel"], ["रद्द", "cancel"],
-        ["बदला", "update"], ["अपडेट", "update"],
-        ["जोडा", "add"], ["अॅड", "add"], ["ऍड", "add"], ["डालो", "add"], ["आणखी", "more"], ["अजून", "more"], ["और", "aur"],
+        ["काढा", "remove"], ["काढ", "remove"], ["हटाओ", "remove"], ["हटा", "remove"], ["निकालो", "remove"],
+        ["डिलीट", "delete"], ["कॅन्सल", "cancel"], ["कैंसल", "cancel"], ["रद्द", "cancel"],
+        ["बदला", "update"], ["बदलो", "update"], ["अपडेट", "update"],
+        ["जोडा", "add"], ["जोडो", "add"], ["अ‍ॅड", "add"], ["अॅड", "add"], ["ऍड", "add"], ["ऐड", "add"], ["डालो", "add"], ["लगाओ", "add"],
+        ["आणखी", "more"], ["अजून", "more"], ["और", "aur"],
         ["डिस्काउंट", "discount"], ["सूट", "discount"], ["टक्के", "percent"], ["प्रतिशत", "percent"],
-        ["रोख", "cash"], ["कॅश", "cash"], ["कार्ड", "card"], ["यूपीआय", "upi"], ["ऑनलाईन", "upi"],
-        ["होय", "yes"], ["हो", "yes"], ["हां", "yes"], ["हाँ", "yes"], ["बरोबर", "yes"], ["सही", "yes"], ["ओके", "ok"], ["ठीक", "ok"],
+        ["रोख", "cash"], ["कॅश", "cash"], ["कैश", "cash"], ["कार्ड", "card"], ["यूपीआय", "upi"], ["ऑनलाईन", "upi"], ["ऑनलाइन", "upi"],
+        ["होय", "yes"], ["हो", "yes"], ["हां", "yes"], ["हाँ", "yes"], ["बरोबर", "yes"], ["सही", "yes"], ["बिलकुल", "yes"], ["ओके", "ok"], ["ठीक", "ok"],
         ["नाही", "no"], ["नको", "no"], ["नहीं", "no"],
-        ["अंडू", "undo"], ["आणि", "and"],
-        ["पेंडिंग", "pending"], ["रिकामे", "empty"], ["रिकामी", "empty"], ["खाली", "empty"],
-        ["दाखवा", "show"], ["सांगा", "show"], ["किती", "how many"], ["एकूण", "total"], ["कितना", "total"],
+        ["अंडू", "undo"], ["आणि", "and"], ["अँड", "and"], ["एंड", "and"],
+        ["पेंडिंग", "pending"], ["रिकामे", "empty"], ["रिकामी", "empty"], ["रिकामा", "empty"], ["रिक्त", "empty"],
+        ["मोकळे", "empty"], ["मोकळा", "empty"], ["मोकळी", "empty"], ["वेकेंट", "vacant"], ["एम्प्टी", "empty"], ["अवेलेबल", "available"], ["खाली", "empty"],
+        ["दाखवा", "show"], ["दिखाओ", "show"], ["सांगा", "show"], ["बताओ", "show"],
+        ["किती", "how many"], ["कितने", "how many"], ["कोणते", "which"], ["कोणता", "which"], ["कौन", "which"],
+        ["एकूण", "total"], ["कितना", "total"],
 
-        // Marathi & Hindi numbers
-        ["दीड", "1.5"], ["डेढ़", "1.5"], ["अर्धा", "0.5"], ["अर्धी", "0.5"], ["आधा", "0.5"], ["पाव", "0.25"],
+        // Marathi & Hindi numbers (1-20 + fractions)
+        ["दीड", "1.5"], ["डेढ़", "1.5"], ["अर्धा", "0.5"], ["अर्धी", "0.5"], ["आधा", "0.5"], ["आधी", "0.5"], ["पाव", "0.25"],
+        ["अकरा", "11"], ["ग्यारह", "11"], ["बारा", "12"], ["बारह", "12"], ["तेरा", "13"], ["तेरह", "13"],
+        ["चौदा", "14"], ["चौदह", "14"], ["पंधरा", "15"], ["पंद्रह", "15"], ["सोळा", "16"], ["सोलह", "16"],
+        ["सतरा", "17"], ["सत्रह", "17"], ["अठरा", "18"], ["अठारह", "18"], ["एकोणीस", "19"], ["उन्नीस", "19"], ["वीस", "20"], ["बीस", "20"],
         ["एक", "1"], ["दोन", "2"], ["दो", "2"], ["तीन", "3"], ["चार", "4"],
         ["पाच", "5"], ["पांच", "5"], ["सहा", "6"], ["छह", "6"], ["छे", "6"],
         ["सात", "7"], ["आठ", "8"], ["नऊ", "9"], ["नौ", "9"], ["दहा", "10"], ["दस", "10"],
 
-        // Polite filler words
-        ["कृपया", " "], ["द्या", " "], ["पाहिजे", " "], ["हवे", " "], ["हवी", " "], ["लावा", " "],
-        ["ठेवा", " "], ["करा", " "], ["चाहिए", " "], ["दे", " "], ["लाओ", " "], ["जी", " "], ["भैया", " "]
+        // Polite filler words (whole-word matched so they never corrupt dishes!)
+        ["कृपया", " "], ["द्या", " "], ["आणा", " "], ["आण", " "], ["घ्या", " "],
+        ["पाहिजे", " "], ["हवे", " "], ["हवी", " "], ["लावा", " "], ["ठेवा", " "],
+        ["आहेत", " "], ["आहे", " "], ["हैं", " "], ["है", " "], ["चाहिए", " "],
+        ["देना", " "], ["दे", " "], ["लाओ", " "], ["करा", " "], ["करो", " "],
+        ["जी", " "], ["भैया", " "], ["दादा", " "], ["भाऊ", " "], ["जरा", " "], ["थोडे", " "]
       ];
+
+      function escapeRegex(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      // Normalize Devanagari nukta/NFC differences between Android Gboard & iOS Dictation
+      function canonicalizeDevanagari(str) {
+        let s = String(str || "");
+        try { s = s.normalize("NFC"); } catch {}
+        return s
+          .replace(/\u093C/g, "") // combining nukta (e.g. ड़ -> ड, फ़ -> फ, ज़ -> ज)
+          .replace(/[ड़]/g, "ड").replace(/[ढ़]/g, "ढ").replace(/[फ़]/g, "फ").replace(/[ज़]/g, "ज").replace(/[क़]/g, "क").replace(/[ख़]/g, "ख").replace(/[ग़]/g, "ग")
+          .replace(/[।॥]/g, " "); // Devanagari danda punctuation -> space
+      }
 
       function normalizeDevanagari(text) {
         let out = String(text || "");
         if (!/[\u0900-\u097F]/.test(out)) return out;
+        out = canonicalizeDevanagari(out);
         // Convert Devanagari numerals ०-९ -> 0-9
         out = out.replace(/[०-९]/g, ch => DEVANAGARI_DIGITS[ch] || ch);
-        // Replace known Marathi/Hindi phrases & words with spaces around them so English parser tokenizes cleanly
+        // Word-boundary-safe Devanagari phrase replacement (never corrupts longer words like दोनों or पावभाजी!)
         for (const [dv, en] of DEVANAGARI_MAP) {
-          if (out.includes(dv)) {
-            out = out.split(dv).join(` ${en} `);
+          const dvCanon = canonicalizeDevanagari(dv);
+          if (!out.includes(dvCanon)) continue;
+          try {
+            const re = new RegExp(`(?<![\\u0900-\\u097F])${escapeRegex(dvCanon)}(?![\\u0900-\\u097F])`, "g");
+            out = out.replace(re, ` ${en} `);
+          } catch {
+            // Fallback for older browsers without regex lookbehind
+            out = out.replace(new RegExp(`(^|[\\s,.;!?])${escapeRegex(dvCanon)}(?=$|[\\s,.;!?])`, "g"), `$1 ${en} `);
           }
         }
         return out.replace(/\s+/g, " ").trim();
@@ -4328,11 +4429,11 @@
         // 0. Handle voice confirmation reply ("yes"/"haan"/"होय"/"ok" or "no"/"nahi"/"नाही"/"skip") when a suggestion is pending!
         if (!internalCall && pendingConfirmation) {
           const checkAns = normalizedInput.toLowerCase().replace(/[.!?,;]+/g, " ").replace(/\s+/g, " ").trim();
-          if (/^(yes|yeah|yep|yup|haan|han|ha|ok|okay|confirm|right|correct|sahi|sure|add it|yes add|yes please|le lo|take it|done|haan ji|ha ji)$/.test(checkAns)) {
+          if (/^(yes|yeah|yep|yup|haan|han|ha|hoy|ho|ok|okay|confirm|right|correct|sahi|barobar|bilkul|sure|add it|yes add|yes please|le lo|take it|done|haan ji|ha ji|theek hai|thik hai)$/.test(checkAns)) {
             applyPendingConfirmation(0);
             return;
           }
-          if (/^(no|nope|nah|nahi|na|cancel|skip|wrong|galat|leave it|no thanks|don't add|mat dalo|mat daalo)$/.test(checkAns)) {
+          if (/^(no|nope|nah|nahi|na|nako|cancel|skip|wrong|galat|leave it|no thanks|don't add|mat dalo|mat daalo|rehne do|rahne do|sod)$/.test(checkAns)) {
             const phrase = pendingConfirmation.rawPhrase;
             pendingConfirmation = null;
             renderConfirmCard();
@@ -4344,15 +4445,20 @@
           renderConfirmCard();
         }
 
-        // 1. Pre-normalize common en-IN mishearings, Hinglish phrases & table references
+        // 1. Pre-normalize common en-IN mishearings, Hinglish & Romanized Marathi phrases & table references
         let working = normalizeTablePhrases(normalizedInput)
           .replace(/\b(re[\s-]*move|remuve|rimove|re move)\b/g, "remove")
           .replace(/\b(di[\s-]*lite|dalete|delite|dilit)\b/g, "delete")
           .replace(/\b(cansel|cancell)\b/g, "cancel")
           .replace(/\b(apdate|up date)\b/g, "update")
           .replace(/\b(kart|card\s+view)\b/g, "cart")
+          .replace(/\b(bil|bill)\s+(dya|do|kara|karo|banao|banva|nikalo|kadha)\b/g, "final bill")
+          .replace(/\b(hisab|hishob)(?:\s+(?:karo|kara|do|dya))?\b/g, "final bill")
+          .replace(/\b(mokla|mokle|rikama|rikame|rikami|khali)\s+(?:kara|karo|kar)\b/g, "close")
+          .replace(/\b(band)\s+(?:kara|karo|kar)\b/g, "close")
           .replace(/\b(de|kar|daal|dal|laga|bhej|pack\s+kar|bana|rakh|add\s+kar)\s+do\b/g, " ")
-          .replace(/\b(hata|nikal|kam)\s+(?:do|karo|kar)\b/g, "remove")
+          .replace(/\b(hata|nikal|kam|kami)\s+(?:do|karo|kara|kar)\b/g, "remove")
+          .replace(/\bkadhun\s+(?:taka|tak)\b/g, "remove")
           .replace(/\b(from|to|in|into)\s+(?:the\s+|my\s+)?(?:cart|basket|bill|order|list)\b/g, " ")
           .replace(/\bdo\s+you\b|\bdo\s+not\b|\bdon't\b/g, " ");
 
@@ -4405,8 +4511,25 @@
             return;
           }
 
-          // C1. Vacant / Empty Tables Query: "how many tables are empty", "vacant tables", "khali table"
-          if (/\b(?:how\s+many|which|show|list|get|check|what)?\s*(?:tables?\s+(?:are\s+)?(?:empty|vacant|free|available|khali)|(?:empty|vacant|free|available|khali)\s+tables?)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+          // C0. Show Menu Voice Command (English, Hindi, Marathi & mixed: "show menu", "मेनू दाखवा", "menu batao", "menu")
+          if (/\b(?:show|open|view|list|read|check|tell|what(?:'s|\s+is)\s+(?:in|on)|kya\s+hai|kay\s+ahe)?\s*(?:the\s+|today'?s\s+)?(?:menu|mennu|mainu)\b/.test(working) && !/\b(?:add|remove|delete|update|change|price|edit)\b/.test(working)) {
+            const avail = menuDatabase.filter(m => m.available !== false);
+            const cats = [...new Set(avail.map(m => m.category || "Other"))];
+            const reply = avail.length === 0
+              ? "The menu is empty right now. Open Manage Menu to add dishes."
+              : `Menu has ${avail.length} available dishes in ${cats.length} categories: ${cats.join(", ")}.`;
+            if (window.innerWidth <= 820) setMobileView("menu");
+            else document.getElementById("menuCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            addBotConversation(original, source, [{ type: "info", label: `${avail.length} Dishes • ${cats.length} Categories` }], reply, "ok");
+            return;
+          }
+
+          // C1. Vacant / Empty Tables Query (English, Hindi, Marathi & mixed in ANY word order!)
+          // e.g. "how many tables empty", "kitne table khali hai", "किती table रिकामे आहेत", "empty टेबल किती"
+          const hasTableWord = /\btables?\b/.test(working);
+          const hasVacantWord = /\b(?:empty|vacant|free|available|khali|rikama|rikame|rikami|mokla|mokle|mokli)\b/.test(working);
+          const isExplicitTableNum = /\btable\s+\d+\b/.test(working);
+          if (hasTableWord && hasVacantWord && !isExplicitTableNum) {
             const s = getTableCountsSummary();
             const reply = s.vacant.length === 0
               ? `No tables are vacant right now. ${s.pending.length} pending and ${s.final.length} final.`
@@ -4417,7 +4540,7 @@
           }
 
           // C2. Pending Bills / Pending Tables Query: "how many pending bills", "pending tables", "unpaid bills"
-          if (/\b(?:pending\s+(?:bills?|tables?|orders?)|(?:bills?|tables?)\s+(?:are\s+)?pending|running\s+(?:bills?|tables?)|unpaid\s+(?:bills?|tables?)|open\s+bills?|kitne\s+bill\s+pending)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+          if (/\b(?:pending\s+(?:bills?|tables?|orders?)|(?:bills?|tables?)\s+(?:are\s+)?pending|running\s+(?:bills?|tables?)|unpaid\s+(?:bills?|tables?)|open\s+bills?|kitne\s+bill\s+pending|kiti\s+bill\s+pending)\b/.test(working) && !isExplicitTableNum) {
             const s = getTableCountsSummary();
             const reply = s.pending.length === 0
               ? "There are no pending bills right now."
@@ -4427,8 +4550,11 @@
             return;
           }
 
-          // C3. Final / Completed / Locked Bills Query
-          if (/\b(?:final\s+(?:bills?|tables?)|locked\s+(?:bills?|tables?)|completed\s+(?:bills?|tables?)|generated\s+bills?|billed\s+tables?)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+          // C3. Final / Completed / Locked Bills Query (ONLY explicit queries / plurals — never hijack singular "final bill" generation!)
+          const isFinalBillsQuery =
+            /\b(?:final\s+(?:bills|tables)|locked\s+(?:bills?|tables?)|completed\s+(?:bills?|tables?)|generated\s+bills?|billed\s+tables?)\b/.test(working) ||
+            (/\b(?:how\s+many|which|show|list|check|count|kiti|kitne|konte)\b/.test(working) && /\bfinal\s+bill\b/.test(working));
+          if (isFinalBillsQuery && !isExplicitTableNum) {
             const s = getTableCountsSummary();
             const reply = s.final.length === 0
               ? "No final bills are currently locked on any table."
@@ -5897,7 +6023,7 @@
         const rangeTitle = activeReportRange.toUpperCase();
         const html = `
           <div style="text-align:center; font-weight:800; font-size:1.15em;">${escapeHtml(hotelProfile.hotelName || "Royal Spice Hotel")}</div>
-          <div style="text-align:center; font-weight:700;">EARNINGS Z-REPORT (${rangeTitle})</div>
+          <div style="text-align:center; font-weight:700;">EARNINGS Z-REPORT (${escapeHtml(rangeTitle)})</div>
           <div style="text-align:center;">${formatDateTime(new Date().toISOString())}</div>
           <div>${eq}</div>
           <div style="display:flex; justify-content:space-between;"><span>Final Bills</span><strong>${r.billCount}</strong></div>
@@ -6060,12 +6186,12 @@
                 const t = b.totals || computeTotalsFor(b);
                 const itemStr = (b.items || []).map(i => `${formatQty(i.qty)}x ${i.name}`).join("; ");
                 return `<tr>
-                  <td>${escapeHtml(b.billCode || formatBillCode(b.billNo))}</td>
-                  <td>${escapeHtml(formatDateTime(b.finalizedAt || b.closedAt || b.createdAt))}</td>
-                  <td>${escapeHtml(b.label || b.tableNo || "Takeaway")}</td>
-                  <td>${escapeHtml(b.customerName || "Walk-in")}</td>
-                  <td>${escapeHtml(b.paymentMode || "Cash")}</td>
-                  <td>${escapeHtml(itemStr)}</td>
+                  <td>${safeXlsCell(b.billCode || formatBillCode(b.billNo))}</td>
+                  <td>${safeXlsCell(formatDateTime(b.finalizedAt || b.closedAt || b.createdAt))}</td>
+                  <td>${safeXlsCell(b.label || b.tableNo || "Takeaway")}</td>
+                  <td>${safeXlsCell(b.customerName || "Walk-in")}</td>
+                  <td>${safeXlsCell(b.paymentMode || "Cash")}</td>
+                  <td>${safeXlsCell(itemStr)}</td>
                   <td>${Number(t.subTotal || 0).toFixed(2)}</td>
                   <td>${Number(t.discount || 0).toFixed(2)}</td>
                   <td>${Number(t.cgst || 0).toFixed(2)}</td>
@@ -6112,9 +6238,9 @@
         const rows = filtered.map(b => {
           const t = b.totals || computeTotalsFor(b);
           return [b.billCode || formatBillCode(b.billNo), b.finalizedAt || b.closedAt, b.label || b.tableNo, b.customerName, b.paymentMode, (b.items || []).map(i => `${formatQty(i.qty)}x ${i.name}`).join("; "), t.subTotal, t.discount, t.cgst, t.sgst, t.grandTotal]
-            .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+            .map(safeCsvCell).join(",");
         });
-        rows.push(["TOTAL", "", "", "", "", `${r.billCount} bills`, r.totalSub, r.totalDiscount, r.totalCgst, r.totalSgst, r.totalRevenue].map(v => `"${v}"`).join(","));
+        rows.push(["TOTAL", "", "", "", "", `${r.billCount} bills`, r.totalSub, r.totalDiscount, r.totalCgst, r.totalSgst, r.totalRevenue].map(safeCsvCell).join(","));
         // UTF-8 BOM so Excel opens ₹ and Marathi/Hindi characters cleanly
         const url = URL.createObjectURL(new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
         const a = document.createElement("a");
@@ -7192,8 +7318,9 @@
           (b.items || []).map(i => `${formatQty(i.qty)}x ${i.name}`).join("; "),
           b.totals?.grandTotal ?? 0,
           (b.conversation || []).filter(c => c.source !== "tap").map(c => c.raw).join(" | ")
-        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
-        const url = URL.createObjectURL(new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+        ].map(safeCsvCell).join(","));
+        // UTF-8 BOM so Excel opens ₹ and Marathi/Hindi characters cleanly
+        const url = URL.createObjectURL(new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
         const a = document.createElement("a");
         a.href = url;
         a.download = `voicebill-${new Date().toISOString().slice(0, 10)}.csv`;

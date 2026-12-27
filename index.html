@@ -365,6 +365,92 @@
     .left-column { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 
+    .mic-perm-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #ecfdf5;
+      width: 100%;
+    }
+    .mic-perm-banner.show { display: flex; }
+    .mic-perm-banner.denied,
+    .mic-perm-banner.insecure {
+      background: rgba(220, 38, 38, 0.22);
+      border-color: rgba(252, 165, 165, 0.55);
+      color: #fee2e2;
+    }
+    .mic-perm-banner button {
+      background: #10b981;
+      color: #fff;
+      border: none;
+      border-radius: 99px;
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mic-perm-banner.denied button { background: #ef4444; }
+    .mic-perm-banner button:hover { filter: brightness(1.08); }
+
+    body.mob-view-voice .mic-perm-banner {
+      max-width: 360px;
+      flex-direction: column;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    /* ================= SPELL/VOICE CONFIRMATION CARD ================= */
+    .confirm-card {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1.5px solid rgba(252, 211, 77, 0.6);
+      color: #fefce8;
+      width: 100%;
+      text-align: left;
+      animation: fadeSlide 0.2s ease-out;
+    }
+    .confirm-card.show { display: block; }
+    .confirm-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+    .confirm-title strong { color: #fde68a; }
+    .confirm-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .confirm-btn {
+      padding: 7px 13px;
+      border-radius: 99px;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .confirm-btn:active { transform: scale(0.96); }
+    .confirm-btn.yes { background: #10b981; color: #fff; }
+    .confirm-btn.alt { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
+    .confirm-btn.no { background: rgba(239, 68, 68, 0.28); color: #fecaca; border: 1px solid rgba(252, 165, 165, 0.45); }
+    body.mob-view-voice .confirm-card { max-width: 360px; text-align: center; margin-top: 2px; }
+    body.mob-view-voice .confirm-actions { justify-content: center; }
+
     /* ================= VOICE CHATBOT HERO ================= */
     .voice-hero {
       background: linear-gradient(145deg, #0f172a 0%, #1e293b 58%, #134e4a 100%);
@@ -854,6 +940,13 @@
         display: none !important;
       }
 
+      body.mob-view-voice.show-dictate .text-command-bar {
+        display: flex !important;
+        width: 100%;
+        max-width: 360px;
+        margin-top: 2px;
+      }
+
       body.mob-view-voice .live-strip {
         width: 100%;
         max-width: 360px;
@@ -1130,6 +1223,11 @@
 
       <!-- VOICE CHATBOT HERO (ONLY SCREEN SHOWN ON MOBILE OPEN) -->
       <div id="voiceHero" class="voice-hero">
+        <div id="micPermBanner" class="mic-perm-banner" role="status">
+          <span id="micPermText">Allow microphone access once for smooth voice billing.</span>
+          <button id="micPermBtn" type="button">Enable Mic</button>
+        </div>
+
         <div class="voice-top-row">
           <button id="micBtn" class="voice-main-btn" type="button" aria-label="Tap to speak order">
             <div class="mic-orb" id="micOrb">🎤</div>
@@ -1161,10 +1259,16 @@
           </div>
         </div>
 
+        <div id="confirmCard" class="confirm-card" role="alert">
+          <div id="confirmTitle" class="confirm-title"></div>
+          <div id="confirmActions" class="confirm-actions"></div>
+        </div>
+
         <div class="mobile-mic-stage-extra">
           <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
             <button id="mobileTablePill" type="button" class="mobile-mini-cart-pill" style="background:rgba(99,102,241,0.22); border-color:rgba(165,180,252,0.45); color:#e0e7ff;">🪑 Table 1</button>
             <button id="mobileCartPill" type="button" class="mobile-mini-cart-pill">🛒 0 items • ₹0</button>
+            <button id="mobileDictateToggle" type="button" class="mobile-mini-cart-pill" style="background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.25); color:#e2e8f0;">⌨️ Dictate</button>
           </div>
           <div>Try: "Table 1 dal fry" • "Table 2 roti" • "Remove" • "All tables"</div>
         </div>
@@ -1576,7 +1680,7 @@
       let lastProcessedAt = 0;
       let silenceTimer = null;
       let restartTimer = null;
-      const SILENCE_AUTO_STOP_MS = 5500;
+      const SILENCE_AUTO_STOP_MS = 7500;
       const DUPLICATE_WINDOW_MS = 2200;
 
       function normalizeTableInfo(raw) {
@@ -1871,39 +1975,59 @@
         });
       }
 
+      // iOS / Safari detection (prevents AVAudioSession deadlock & gesture loss)
+      const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const MIC_GRANTED_KEY = "voicebill_mic_granted_v1";
+      let pendingConfirmation = null; // { tableKey, tableLabel, mode, qty, rawPhrase, options: [{ item, score }] }
+
       // Critical: NEVER let microphone hear TTS speaking back!
+      // On iOS Safari, delay speak() slightly so AVAudioSession switches cleanly without wedging next mic tap.
       function speak(text) {
         if (!settings.ttsEnabled || !("speechSynthesis" in window) || !text) return;
         try {
           window.speechSynthesis.cancel();
-          const shouldResumeAfter = settings.continuous && !userStoppedMic;
+          const shouldResumeAfter = settings.continuous && !userStoppedMic && !isIOS;
           if (isListening && recognition) {
-            try { recognition.abort(); } catch {}
+            try { recognition.stop(); } catch {}
             isListening = false;
           }
-          isSpeaking = true;
-          updateMicUI();
 
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
-          u.rate = 1.08;
+          const runSpeak = () => {
+            try {
+              isSpeaking = true;
+              updateMicUI();
 
-          const finishSpeak = () => {
-            isSpeaking = false;
-            updateMicUI();
-            if (shouldResumeAfter && !userStoppedMic) {
-              clearTimeout(restartTimer);
-              restartTimer = setTimeout(() => {
-                if (!userStoppedMic && !isSpeaking) startListening();
-              }, 450); // echo cooldown
+              const u = new SpeechSynthesisUtterance(text);
+              u.lang = settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
+              u.rate = 1.06;
+
+              const finishSpeak = () => {
+                isSpeaking = false;
+                updateMicUI();
+                if (shouldResumeAfter && !userStoppedMic) {
+                  clearTimeout(restartTimer);
+                  restartTimer = setTimeout(() => {
+                    if (!userStoppedMic && !isSpeaking) startListening();
+                  }, 450);
+                }
+              };
+
+              u.onend = finishSpeak;
+              u.onerror = finishSpeak;
+              window.speechSynthesis.speak(u);
+              setTimeout(() => { if (isSpeaking) finishSpeak(); }, Math.min(7000, Math.max(2200, text.length * 85)));
+            } catch {
+              isSpeaking = false;
+              updateMicUI();
             }
           };
 
-          u.onend = finishSpeak;
-          u.onerror = finishSpeak;
-          window.speechSynthesis.speak(u);
-          // Safety fallback if browser drops onend event
-          setTimeout(() => { if (isSpeaking) finishSpeak(); }, Math.min(8000, Math.max(2500, text.length * 90)));
+          if (isIOS) {
+            setTimeout(runSpeak, 260);
+          } else {
+            runSpeak();
+          }
         } catch {
           isSpeaking = false;
           updateMicUI();
@@ -1992,11 +2116,40 @@
         return (longer.length - costs[shorter.length]) / longer.length;
       }
 
+      // Phonetic normalization tuned for Indian English / Hinglish speech & spelling mistakes
+      function phoneticKey(str) {
+        return normalizeForMatch(str)
+          .replace(/ph/g, "f")
+          .replace(/dh/g, "d")
+          .replace(/th/g, "t")
+          .replace(/bh/g, "b")
+          .replace(/kh/g, "k")
+          .replace(/gh/g, "g")
+          .replace(/chh/g, "ch")
+          .replace(/sh/g, "s")
+          .replace(/zh/g, "z")
+          .replace(/aa/g, "a")
+          .replace(/ee/g, "i")
+          .replace(/oo/g, "u")
+          .replace(/ei/g, "i")
+          .replace(/ie/g, "i")
+          .replace(/ou/g, "o")
+          .replace(/q/g, "k")
+          .replace(/w/g, "v")
+          .replace(/y/g, "i")
+          .replace(/c(?=[aouklrtns])/g, "k")
+          .replace(/(.)\1+/g, "$1")
+          .replace(/\b([a-z]{3,})e\b/g, "$1")
+          .trim();
+      }
+
       function matchMenuPhrase(phrase) {
         const clean = normalizeForMatch(phrase);
         if (!clean || clean.length < 2) return null;
         const cleanWords = clean.split(" ").filter(Boolean).length;
         const cleanNoSpace = clean.replace(/\s+/g, "");
+        const cleanPhon = phoneticKey(clean);
+        const cleanPhonNoSpace = cleanPhon.replace(/\s+/g, "");
 
         let bestItem = null;
         let bestScore = 0;
@@ -2010,18 +2163,19 @@
             if (clean === cand) return { item, score: 1.0 };
 
             const candWords = cand.split(" ").filter(Boolean).length;
+            const candPhon = phoneticKey(cand);
             let score = 0;
 
-            if (cleanWords === candWords) {
-              // Same word count: standard fuzzy match handles typos like "doll makhni", "panir buter masala"
+            if (cleanPhon && cleanPhon === candPhon && cleanWords === candWords) {
+              score = 0.94; // Strong Indian-English phonetic match (e.g. "doll fry", "jira ris", "panir tika")
+            } else if (cleanWords === candWords) {
               const minThreshold = cand.length <= 4 ? 0.80 : (candWords > 1 ? 0.72 : 0.74);
-              const s = similarityScore(clean, cand);
+              const s = Math.max(similarityScore(clean, cand), similarityScore(cleanPhon, candPhon));
               if (s >= minThreshold) score = s;
             } else {
-              // Different word count: only match if speech merged/split spaces (e.g. "paneerbutter masala"),
-              // NEVER swallow a trailing word from the next dish (e.g. "butter naan dal")
               const candNoSpace = cand.replace(/\s+/g, "");
-              const sNs = similarityScore(cleanNoSpace, candNoSpace);
+              const candPhonNoSpace = candPhon.replace(/\s+/g, "");
+              const sNs = Math.max(similarityScore(cleanNoSpace, candNoSpace), similarityScore(cleanPhonNoSpace, candPhonNoSpace));
               if (sNs >= 0.88) score = sNs;
             }
 
@@ -2033,6 +2187,143 @@
           }
         }
         return bestItem ? { item: bestItem, score: bestScore } : null;
+      }
+
+      // Suggest top probable dishes for spell/voice mistakes so the user can confirm by voice or tap!
+      function suggestMenuMatches(phrase, limit = 3) {
+        const clean = normalizeForMatch(phrase);
+        if (!clean || clean.length < 3) return [];
+        const cleanPhon = phoneticKey(clean);
+        const cleanTokens = clean.split(" ").filter(t => t.length >= 3 && !FILLER_WORDS.has(t));
+        const cleanPhonTokens = cleanTokens.map(phoneticKey);
+        const cleanNoSpace = clean.replace(/\s+/g, "");
+        const cleanPhonNoSpace = cleanPhon.replace(/\s+/g, "");
+
+        const scoresById = new Map();
+
+        for (const item of menuDatabase) {
+          let best = 0;
+          const candidates = [item.name, ...(item.aliases || [])];
+          for (const rawCand of candidates) {
+            const cand = normalizeForMatch(rawCand);
+            if (!cand) continue;
+            const candPhon = phoneticKey(cand);
+            const candNoSpace = cand.replace(/\s+/g, "");
+            const candPhonNoSpace = candPhon.replace(/\s+/g, "");
+
+            // Full-string edit & phonetic similarity
+            best = Math.max(
+              best,
+              similarityScore(clean, cand),
+              similarityScore(cleanPhon, candPhon),
+              similarityScore(cleanNoSpace, candNoSpace),
+              similarityScore(cleanPhonNoSpace, candPhonNoSpace)
+            );
+
+            // Token-level overlap (e.g., "makhni" -> "Dal Makhani", "tadka" -> "Dal Tadka")
+            const candTokens = cand.split(" ").filter(t => t.length >= 3);
+            const candPhonTokens = candTokens.map(phoneticKey);
+            let tokenHits = 0;
+            for (let ti = 0; ti < cleanTokens.length; ti++) {
+              let maxTok = 0;
+              for (let ci = 0; ci < candTokens.length; ci++) {
+                maxTok = Math.max(
+                  maxTok,
+                  similarityScore(cleanTokens[ti], candTokens[ci]),
+                  similarityScore(cleanPhonTokens[ti], candPhonTokens[ci])
+                );
+              }
+              if (maxTok >= 0.72) tokenHits += maxTok;
+            }
+            if (tokenHits > 0) {
+              const overlapScore = Math.min(0.84, 0.50 + (tokenHits / Math.max(candTokens.length, cleanTokens.length)) * 0.34);
+              best = Math.max(best, overlapScore);
+            }
+          }
+          if (best >= 0.45) {
+            scoresById.set(item.id, { item, score: best });
+          }
+        }
+
+        return [...scoresById.values()]
+          .sort((a, b) => b.score - a.score)
+          .slice(0, limit);
+      }
+
+      function renderConfirmCard() {
+        const card = document.getElementById("confirmCard");
+        const title = document.getElementById("confirmTitle");
+        const actions = document.getElementById("confirmActions");
+        if (!card) return;
+
+        if (!pendingConfirmation || !pendingConfirmation.options.length) {
+          card.classList.remove("show");
+          return;
+        }
+
+        const p = pendingConfirmation;
+        const top = p.options[0].item;
+        const verbLabel = p.mode === "remove" ? "Remove" : p.mode === "update" ? `Set qty ${formatQty(p.qty)} for` : `Add ${formatQty(p.qty)}`;
+        title.innerHTML = `Did you mean <strong>${escapeHtml(top.name)}</strong> (₹${top.price}) for "<em>${escapeHtml(p.rawPhrase)}</em>"?`;
+
+        const btns = [
+          `<button type="button" class="confirm-btn yes" data-confirm-idx="0">✅ Yes, ${escapeHtml(verbLabel)} ${escapeHtml(top.name)}</button>`
+        ];
+        for (let i = 1; i < p.options.length; i++) {
+          btns.push(`<button type="button" class="confirm-btn alt" data-confirm-idx="${i}">${escapeHtml(p.options[i].item.name)} (₹${p.options[i].item.price})</button>`);
+        }
+        btns.push(`<button type="button" class="confirm-btn no" data-confirm-cancel="1">✕ Skip</button>`);
+        actions.innerHTML = btns.join("");
+        card.classList.add("show");
+      }
+
+      function applyPendingConfirmation(optionIndex = 0) {
+        if (!pendingConfirmation) return { ok: false, msg: "Nothing waiting to confirm." };
+        const p = pendingConfirmation;
+        const chosen = p.options[optionIndex] || p.options[0];
+        pendingConfirmation = null;
+        renderConfirmCard();
+        if (!chosen) return { ok: false, msg: "Skipped." };
+
+        const targetBill = ensureTableObj(p.tableKey);
+        if (isBillLocked(targetBill)) {
+          return { ok: false, msg: `${targetBill.label}'s final bill is locked. No changes allowed.` };
+        }
+        switchTable(p.tableKey, true);
+        pushUndoSnapshot();
+
+        let msg;
+        let tag;
+        if (p.mode === "remove") {
+          const rq = removeFromBillInternal(chosen.item, p.qty);
+          if (rq > 0) {
+            msg = `Confirmed! Removed ${formatQty(rq)} ${chosen.item.name} from ${state.label}. Total ₹${computeTotals().grandTotal}.`;
+            tag = { type: "del", label: `−${formatQty(rq)} ${chosen.item.name}` };
+          } else {
+            msg = `${chosen.item.name} is not in ${state.label}'s cart.`;
+            tag = { type: "warn", label: `${chosen.item.name} not in cart` };
+          }
+        } else if (p.mode === "update") {
+          if (p.qty <= 0) {
+            removeFromBillInternal(chosen.item, null);
+            msg = `Confirmed! Removed ${chosen.item.name} from ${state.label}.`;
+            tag = { type: "del", label: `Removed ${chosen.item.name}` };
+          } else {
+            setBillQtyInternal(chosen.item, p.qty);
+            state.lastAddedItemId = chosen.item.id;
+            msg = `Confirmed! Updated ${chosen.item.name} to ${formatQty(p.qty)} on ${state.label}. Total ₹${computeTotals().grandTotal}.`;
+            tag = { type: "upd", label: `Set ${chosen.item.name} = ${formatQty(p.qty)}` };
+          }
+        } else {
+          const q = p.qty || 1;
+          addToBillInternal(chosen.item, q);
+          state.lastAddedItemId = chosen.item.id;
+          msg = `Confirmed! Added ${formatQty(q)} ${chosen.item.name} to ${state.label}. Total ₹${computeTotals().grandTotal}.`;
+          tag = { type: "add", label: `+${formatQty(q)} ${chosen.item.name}` };
+        }
+
+        addBotConversation(`Confirmed: ${chosen.item.name}`, "voice", [tag], msg, "ok");
+        return { ok: true, msg };
       }
 
       function getMaxCandidateWords() {
@@ -2156,6 +2447,25 @@
             lastProcessedText = normKey;
             lastProcessedAt = now;
           }
+        }
+
+        // 0. Handle voice confirmation reply ("yes"/"haan"/"ok" or "no"/"nahi"/"skip") when a suggestion is pending!
+        if (!internalCall && pendingConfirmation) {
+          const checkAns = original.toLowerCase().replace(/[.!?,;]+/g, " ").replace(/\s+/g, " ").trim();
+          if (/^(yes|yeah|yep|yup|haan|han|ha|ok|okay|confirm|right|correct|sahi|sure|add it|yes add|yes please|le lo|take it|done|haan ji|ha ji)$/.test(checkAns)) {
+            applyPendingConfirmation(0);
+            return;
+          }
+          if (/^(no|nope|nah|nahi|na|cancel|skip|wrong|galat|leave it|no thanks|don't add|mat dalo|mat daalo)$/.test(checkAns)) {
+            const phrase = pendingConfirmation.rawPhrase;
+            pendingConfirmation = null;
+            renderConfirmCard();
+            addBotConversation(original, source, [{ type: "info", label: "Skipped suggestion" }], `Okay, skipped "${phrase}". What else would you like?`, "ok");
+            return;
+          }
+          // Otherwise clear the old confirmation and process the fresh utterance
+          pendingConfirmation = null;
+          renderConfirmCard();
         }
 
         // 1. Pre-normalize common en-IN mishearings, Hinglish phrases & table references
@@ -2780,7 +3090,32 @@
         for (const nm of notFoundInCart) {
           actionsTaken.push({ type: "warn", label: `${nm} not in cart` });
         }
-        if (unmatched.length > 0) {
+        if (unmatched.length > 0 && !isBillLocked()) {
+          const rawUnknown = unmatched.join(" ");
+          const suggestions = suggestMenuMatches(rawUnknown, 3);
+          if (suggestions.length > 0 && !internalCall) {
+            // Infer whether the user was trying to add, remove, or update
+            const wasRemove = /\b(remove|delete|cancel|minus|hatao|nikalo)\b/i.test(original);
+            const wasUpdate = /\b(update|change|set|modify)\b/i.test(original);
+            const guessQtyMatch = original.match(/\b(\d+(?:\.\d+)?)\b/);
+            const guessQty = guessQtyMatch ? parseFloat(guessQtyMatch[1]) : (wasRemove ? null : 1);
+            pendingConfirmation = {
+              tableKey: activeTableKey,
+              tableLabel: state.label,
+              mode: wasRemove ? "remove" : wasUpdate ? "update" : "add",
+              qty: (wasRemove || wasUpdate) ? guessQty : (guessQty > 0 ? guessQty : 1),
+              rawPhrase: rawUnknown,
+              options: suggestions
+            };
+            renderConfirmCard();
+            const topName = suggestions[0].item.name;
+            const actionWord = pendingConfirmation.mode === "remove" ? "remove" : pendingConfirmation.mode === "update" ? "update" : "add";
+            actionsTaken.push({ type: "warn", label: `Did you mean ${topName}?` });
+            botLines.push(`I heard "${rawUnknown}". Did you mean ${topName} (${actionWord})? Say "Yes" or tap to confirm.`);
+          } else {
+            actionsTaken.push({ type: "warn", label: `Unknown: "${rawUnknown}"` });
+          }
+        } else if (unmatched.length > 0) {
           actionsTaken.push({ type: "warn", label: `Unknown: "${unmatched.join(" ")}"` });
         }
 
@@ -3079,9 +3414,178 @@
       }
 
       // =========================================================================
-      // 5. WEB SPEECH API (SINGLE-TURN DEFAULT, AUTO-STOP, NO DUPLICATES)
+      // 5. WEB SPEECH API (iPHONE SAFARI FIX, FIRST-TIME PERMISSION, AUTO-STOP)
       // =========================================================================
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let micPermState = "unknown"; // 'granted' | 'prompt' | 'denied' | 'unsupported' | 'insecure' | 'unknown'
+      let isRequestingMic = false;
+      let startWatchdog = null;
+      let lastInterimText = ""; // iPhone Safari often fires onend without isFinal; we recover from this!
+
+      function saveMicGrantedFlag(val) {
+        try {
+          if (val) localStorage.setItem(MIC_GRANTED_KEY, "1");
+          else localStorage.removeItem(MIC_GRANTED_KEY);
+        } catch {}
+      }
+
+      function hasSavedMicGrantedFlag() {
+        try { return localStorage.getItem(MIC_GRANTED_KEY) === "1"; } catch { return false; }
+      }
+
+      function isSecureMicContext() {
+        if (window.isSecureContext) return true;
+        const h = location.hostname;
+        return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+      }
+
+      function renderMicPermBanner() {
+        const banner = document.getElementById("micPermBanner");
+        const text = document.getElementById("micPermText");
+        const btn = document.getElementById("micPermBtn");
+        if (!banner) return;
+
+        banner.classList.remove("show", "denied", "insecure");
+        btn.style.display = "inline-block";
+
+        if (micPermState === "unsupported") {
+          banner.classList.add("show", "insecure");
+          text.textContent = "Voice recognition isn't supported in this browser. Please open this page in Chrome, Edge, or Safari.";
+          btn.style.display = "none";
+          return;
+        }
+        if (micPermState === "insecure") {
+          banner.classList.add("show", "insecure");
+          text.textContent = "Microphone requires HTTPS (your Vercel link) or localhost.";
+          btn.style.display = "none";
+          return;
+        }
+        if (micPermState === "denied") {
+          banner.classList.add("show", "denied");
+          text.textContent = "Mic is blocked. Tap the lock/tune icon in the address bar → Microphone → Allow, then tap Retry.";
+          btn.textContent = "Retry";
+          return;
+        }
+        if (micPermState === "prompt") {
+          banner.classList.add("show");
+          text.textContent = "Tap once to allow microphone permission for voice billing.";
+          btn.textContent = "Enable Mic";
+        }
+      }
+
+      async function checkMicPermissionStatus() {
+        if (!SpeechRecognition) {
+          micPermState = "unsupported";
+          document.getElementById("micSubtitle").textContent = "Open in Chrome, Edge, or Safari for voice billing.";
+          document.getElementById("micBtn").disabled = true;
+          renderMicPermBanner();
+          return;
+        }
+        if (!isSecureMicContext()) {
+          micPermState = "insecure";
+          renderMicPermBanner();
+          return;
+        }
+        // Check saved permission state silently without triggering a popup on load
+        if (navigator.permissions && navigator.permissions.query && !isIOS) {
+          try {
+            const status = await navigator.permissions.query({ name: "microphone" });
+            micPermState = status.state; // 'granted' | 'prompt' | 'denied'
+            saveMicGrantedFlag(status.state === "granted");
+            renderMicPermBanner();
+            status.onchange = () => {
+              micPermState = status.state;
+              saveMicGrantedFlag(status.state === "granted");
+              renderMicPermBanner();
+              if (status.state === "granted") {
+                showToast("Microphone enabled!", "success");
+              }
+            };
+            return;
+          } catch {
+            // Safari / older browsers throw for 'microphone' query
+          }
+        }
+        // On iOS Safari, trust our saved localStorage flag so users don't get nagged after 1st grant
+        micPermState = hasSavedMicGrantedFlag() ? "granted" : "prompt";
+        renderMicPermBanner();
+      }
+
+      async function ensureMicPermission(fromUserTap = true) {
+        if (!SpeechRecognition) {
+          micPermState = "unsupported";
+          renderMicPermBanner();
+          showToast("Open in Chrome, Edge, or Safari for voice", "warn");
+          return false;
+        }
+        if (!isSecureMicContext()) {
+          micPermState = "insecure";
+          renderMicPermBanner();
+          showToast("Mic requires HTTPS (Vercel URL) or localhost", "error");
+          return false;
+        }
+        if (micPermState === "granted") return true;
+
+        // Explicitly request browser mic permission via getUserMedia so Chrome/Safari/Android prompts & saves it
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          // Fallback: proceed straight to SpeechRecognition prompt
+          return true;
+        }
+        try {
+          if (fromUserTap) {
+            document.getElementById("liveText").classList.remove("interim");
+            document.getElementById("liveText").textContent = "Requesting microphone permission...";
+            document.getElementById("liveFeedback").className = "live-sub";
+            document.getElementById("liveFeedback").textContent = "Tap Allow in the browser popup.";
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          // CRITICAL: Release mic hardware immediately so SpeechRecognition can bind cleanly on Android/iOS!
+          stream.getTracks().forEach(track => {
+            try { track.stop(); } catch {}
+          });
+          micPermState = "granted";
+          saveMicGrantedFlag(true);
+          renderMicPermBanner();
+          // Brief settle delay so mobile OS finishes releasing the audio device
+          await new Promise(resolve => setTimeout(resolve, 140));
+          return true;
+        } catch (err) {
+          const name = err && err.name ? err.name : "";
+          if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+            micPermState = "denied";
+            saveMicGrantedFlag(false);
+            renderMicPermBanner();
+            document.getElementById("liveText").textContent = "Microphone permission blocked.";
+            document.getElementById("liveFeedback").className = "live-sub error";
+            document.getElementById("liveFeedback").textContent = "Allow Microphone in browser site settings, then tap Retry.";
+            showToast("Microphone permission denied", "error");
+          } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+            document.getElementById("liveText").textContent = "No microphone found.";
+            document.getElementById("liveFeedback").className = "live-sub error";
+            document.getElementById("liveFeedback").textContent = "Connect a microphone or headset and try again.";
+            showToast("No microphone detected", "error");
+          } else {
+            document.getElementById("liveText").textContent = "Could not access microphone.";
+            document.getElementById("liveFeedback").className = "live-sub error";
+            document.getElementById("liveFeedback").textContent = "Close other apps using the mic and try again.";
+          }
+          return false;
+        }
+      }
+
+      function destroyRecognitionInstance() {
+        clearTimeout(startWatchdog);
+        clearTimeout(silenceTimer);
+        if (recognition) {
+          recognition.onstart = null;
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          // On iOS Safari, abort() can wedge the speech daemon until page reload; prefer stop()
+          try { isIOS ? recognition.stop() : recognition.abort(); } catch {}
+          recognition = null;
+        }
+      }
 
       function resetSilenceTimer() {
         clearTimeout(silenceTimer);
@@ -3098,29 +3602,49 @@
         }
       }
 
-      function setupRecognition() {
-        if (!SpeechRecognition) {
-          document.getElementById("micSubtitle").textContent = "Voice not supported in this browser. Open in Chrome/Edge.";
-          document.getElementById("micBtn").disabled = true;
-          return;
-        }
-        recognition = new SpeechRecognition();
-        recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
+      function createRecognitionInstance() {
+        destroyRecognitionInstance();
+        const rec = new SpeechRecognition();
+        rec.lang = settings.lang || "en-IN";
+        // Always single-turn on iOS Safari to avoid AVAudioSession lockups & page reloads
+        rec.continuous = isIOS ? false : Boolean(settings.continuous);
+        rec.interimResults = true;
+        rec.maxAlternatives = 3; // Helps analyse alternative guesses on voice mistakes!
 
-        recognition.onstart = () => {
+        rec.onstart = () => {
+          clearTimeout(startWatchdog);
           isListening = true;
+          isRequestingMic = false;
           sessionHandledFinal = false;
+          lastInterimText = "";
+          if (micPermState !== "granted") {
+            micPermState = "granted";
+            saveMicGrantedFlag(true);
+            renderMicPermBanner();
+          }
           updateMicUI();
           resetSilenceTimer();
         };
 
-        recognition.onend = () => {
+        rec.onend = () => {
+          clearTimeout(startWatchdog);
           clearTimeout(silenceTimer);
           isListening = false;
+          isRequestingMic = false;
+
+          // iOS Safari FIX: If Safari ended the turn without marking isFinal, recover the last interim phrase!
+          if (!sessionHandledFinal && lastInterimText.trim()) {
+            const recovered = lastInterimText.trim();
+            lastInterimText = "";
+            sessionHandledFinal = true;
+            userStoppedMic = true;
+            updateMicUI();
+            processVoiceCommand(recovered, "voice");
+            return;
+          }
+
           updateMicUI();
-          // Only restart automatically if user explicitly opted into Continuous Mode
-          if (settings.continuous && !userStoppedMic && !isSpeaking) {
+          if (!isIOS && settings.continuous && !userStoppedMic && !isSpeaking) {
             clearTimeout(restartTimer);
             restartTimer = setTimeout(() => {
               if (settings.continuous && !userStoppedMic && !isSpeaking) startListening();
@@ -3130,11 +3654,13 @@
           }
         };
 
-        recognition.onerror = (event) => {
+        rec.onerror = (event) => {
+          clearTimeout(startWatchdog);
           clearTimeout(silenceTimer);
           const err = event.error;
           if (err === "aborted") return;
           isListening = false;
+          isRequestingMic = false;
           userStoppedMic = true;
           updateMicUI();
           const fb = document.getElementById("liveFeedback");
@@ -3143,42 +3669,109 @@
             lt.classList.remove("interim");
             lt.textContent = "No voice heard — mic stopped.";
             fb.className = "live-sub warn";
-            fb.textContent = "Tap the mic and speak your order.";
+            fb.textContent = "Tap the mic and speak clearly.";
           } else if (err === "not-allowed" || err === "service-not-allowed") {
+            micPermState = "denied";
+            saveMicGrantedFlag(false);
+            renderMicPermBanner();
+            lt.textContent = "Microphone blocked.";
             fb.className = "live-sub error";
-            fb.textContent = "Microphone blocked. Allow mic permission in browser settings.";
+            fb.textContent = "Allow Microphone in address bar site settings, then tap Retry.";
             showToast("Mic permission denied", "error");
+          } else if (err === "audio-capture") {
+            lt.textContent = "Mic busy or unavailable.";
+            fb.className = "live-sub error";
+            fb.textContent = "Check that a mic is connected and not used by another app.";
+          } else if (err === "network") {
+            lt.textContent = "Network needed for voice.";
+            fb.className = "live-sub error";
+            fb.textContent = "Check internet, or tap ⌨️ Dictate to use your keyboard mic.";
+          } else if (err === "language-not-supported" && settings.lang !== "en-US") {
+            settings.lang = "en-US";
+            saveAll();
+            syncMetaInputs();
+            fb.className = "live-sub warn";
+            fb.textContent = "Switched language to English (US) — tap mic to speak.";
+            showToast("Language fallback: en-US", "warn");
           } else {
             fb.className = "live-sub error";
-            fb.textContent = `Mic stopped (${err}). Tap to try again.`;
+            fb.textContent = `Mic stopped (${err}). Tap mic again or use ⌨️ Dictate.`;
           }
         };
 
-        recognition.onresult = (event) => {
-          if (isSpeaking) return; // Ignore any residual echo while speaking
+        // Score all recognition alternatives (maxAlternatives = 3) to pick the best menu/command match!
+        function scoreTranscriptCandidate(txt) {
+          const norm = normalizeForMatch(txt);
+          if (!norm) return -1;
+          let score = 0;
+          const words = norm.split(" ").filter(Boolean);
+          const cmdBoost = new Set([
+            "table", "add", "update", "change", "remove", "delete", "cancel", "cart", "bill",
+            "final", "pending", "empty", "vacant", "close", "free", "move", "shift", "undo",
+            "yes", "haan", "han", "ok", "no", "nahi", "skip", "total", "all", "tables"
+          ]);
+          for (const w of words) {
+            if (cmdBoost.has(w) || /^\d+$/.test(w)) score += 2;
+          }
+          // Check sliding windows for exact / phonetic menu hits
+          for (let i = 0; i < words.length; i++) {
+            for (let k = Math.min(3, words.length - i); k >= 1; k--) {
+              const slice = words.slice(i, i + k);
+              if (!canSliceBeDish(slice)) continue;
+              const m = matchMenuPhrase(slice.join(" "));
+              if (m) {
+                score += m.score * 6 * k;
+                break;
+              }
+            }
+          }
+          return score;
+        }
+
+        function pickBestAlternative(res) {
+          if (!res || !res[0]) return "";
+          let bestText = res[0].transcript || "";
+          let bestScore = scoreTranscriptCandidate(bestText);
+          const count = typeof res.length === "number" ? res.length : 1;
+          for (let a = 1; a < count; a++) {
+            const alt = (res[a] && res[a].transcript) ? res[a].transcript : "";
+            if (!alt) continue;
+            const s = scoreTranscriptCandidate(alt);
+            if (s > bestScore + 0.5) {
+              bestScore = s;
+              bestText = alt;
+            }
+          }
+          return bestText;
+        }
+
+        rec.onresult = (event) => {
+          if (isSpeaking) return;
           resetSilenceTimer();
 
-          // SINGLE-TURN MODE: Stop immediately after first finalized phrase (fixes repeat adding!)
-          if (!settings.continuous) {
+          // SINGLE-TURN MODE (and always on iOS): Stop immediately after first finalized phrase
+          if (!settings.continuous || isIOS) {
             if (sessionHandledFinal) return;
             let interim = "";
             let finalText = "";
             for (let i = 0; i < event.results.length; i++) {
               const res = event.results[i];
-              const chunk = (res[0] && res[0].transcript) ? res[0].transcript : "";
+              const chunk = res.isFinal ? pickBestAlternative(res) : ((res[0] && res[0].transcript) ? res[0].transcript : "");
               if (res.isFinal) finalText += chunk + " ";
               else interim += chunk;
             }
             if (interim.trim()) {
+              lastInterimText = interim.trim();
               const lt = document.getElementById("liveText");
               lt.classList.add("interim");
               lt.textContent = interim.trim() + " ...";
             }
             if (finalText.trim()) {
+              lastInterimText = "";
               sessionHandledFinal = true;
               userStoppedMic = true;
               clearTimeout(silenceTimer);
-              try { recognition.stop(); } catch {}
+              try { rec.stop(); } catch {}
               isListening = false;
               updateMicUI();
               processVoiceCommand(finalText.trim(), "voice");
@@ -3191,7 +3784,7 @@
           let newFinal = "";
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const res = event.results[i];
-            const chunk = (res[0] && res[0].transcript) ? res[0].transcript : "";
+            const chunk = res.isFinal ? pickBestAlternative(res) : ((res[0] && res[0].transcript) ? res[0].transcript : "");
             if (res.isFinal) newFinal += chunk + " ";
             else interim += chunk;
           }
@@ -3204,35 +3797,77 @@
             processVoiceCommand(newFinal.trim(), "voice");
           }
         };
+
+        recognition = rec;
+        return rec;
       }
 
-      function startListening() {
-        if (!recognition) {
-          showToast("Open in Chrome or Edge for live voice", "warn");
+      function setupRecognition() {
+        checkMicPermissionStatus();
+      }
+
+      async function startListening() {
+        if (isRequestingMic) return;
+        if (!SpeechRecognition) {
+          showToast("Open in Chrome, Edge, or Safari for live voice", "warn");
           return;
         }
         // Cancel any ongoing speech reply first so mic never hears it
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         isSpeaking = false;
+
+        // NON-iOS only: request & persist getUserMedia permission before first SpeechRecognition call.
+        // ON iOS SAFARI: skip getUserMedia inside startListening() because awaiting getUserMedia revokes
+        // the user gesture token and deadlocks AVAudioSession until page refresh! Let rec.start() prompt directly.
+        if (!isIOS && micPermState !== "granted") {
+          isRequestingMic = true;
+          updateMicUI();
+          const allowed = await ensureMicPermission(true);
+          if (!allowed) {
+            isRequestingMic = false;
+            userStoppedMic = true;
+            updateMicUI();
+            return;
+          }
+        }
+
+        // Start recognition synchronously (essential for iPhone Safari to never need page refresh!)
+        isRequestingMic = true;
         userStoppedMic = false;
         sessionHandledFinal = false;
-        recognition.lang = settings.lang || "en-IN";
-        recognition.continuous = Boolean(settings.continuous);
+        lastInterimText = "";
+        updateMicUI();
+
         try {
-          recognition.start();
-        } catch {
-          // Restart cleanly if browser was still closing
-          try { recognition.abort(); } catch {}
-          setTimeout(() => {
-            if (!userStoppedMic) {
-              try { recognition.start(); } catch {}
+          const rec = createRecognitionInstance();
+          clearTimeout(startWatchdog);
+          startWatchdog = setTimeout(() => {
+            if (!isListening && !userStoppedMic) {
+              destroyRecognitionInstance();
+              isRequestingMic = false;
+              userStoppedMic = true;
+              updateMicUI();
+              document.getElementById("liveText").textContent = "Mic didn't start — tap again.";
+              document.getElementById("liveFeedback").className = "live-sub warn";
+              document.getElementById("liveFeedback").textContent = "If this keeps happening, reload the page or check browser mic permissions.";
             }
-          }, 200);
+          }, 3000);
+          rec.start();
+        } catch (err) {
+          clearTimeout(startWatchdog);
+          isRequestingMic = false;
+          isListening = false;
+          userStoppedMic = true;
+          updateMicUI();
+          document.getElementById("liveFeedback").className = "live-sub error";
+          document.getElementById("liveFeedback").textContent = `Could not start mic (${err?.name || "error"}). Tap again.`;
         }
       }
 
       function stopListening() {
         userStoppedMic = true;
+        isRequestingMic = false;
+        clearTimeout(startWatchdog);
         clearTimeout(silenceTimer);
         clearTimeout(restartTimer);
         if (recognition) {
@@ -3259,6 +3894,11 @@
           title.textContent = "Speaking...";
           sub.textContent = "Tap mic anytime to interrupt & speak.";
           topStatus.textContent = "Replying";
+        } else if (isRequestingMic && !isListening) {
+          orb.textContent = "⏳";
+          title.textContent = "Starting Mic...";
+          sub.textContent = "Allow microphone access if prompted.";
+          topStatus.textContent = "Starting Mic";
         } else if (isListening) {
           hero.classList.add("listening");
           dot.classList.add("live");
@@ -3269,7 +3909,9 @@
         } else {
           orb.textContent = "🎤";
           title.textContent = "Tap to Speak";
-          sub.textContent = "Auto-stops after listening. Say add, update, remove, delete, or cart.";
+          sub.textContent = micPermState === "granted"
+            ? "Auto-stops after listening. Say add, update, remove, delete, or cart."
+            : "Tap once to allow microphone permission and speak.";
           topStatus.textContent = "Voice Chatbot Ready";
         }
       }
@@ -3526,14 +4168,53 @@
       // =========================================================================
       // 7. EVENT LISTENERS
       // =========================================================================
+      document.getElementById("micPermBtn").addEventListener("click", async () => {
+        if (isIOS) {
+          // On iPhone Safari, start recognition synchronously right inside the tap
+          startListening();
+          return;
+        }
+        const ok = await ensureMicPermission(true);
+        if (ok) {
+          document.getElementById("liveText").textContent = "Microphone enabled! Ready to listen.";
+          document.getElementById("liveFeedback").className = "live-sub";
+          document.getElementById("liveFeedback").textContent = "Tap the mic button to speak your order.";
+          showToast("Microphone permission granted!", "success");
+          updateMicUI();
+        }
+      });
+
+      document.getElementById("confirmActions").addEventListener("click", e => {
+        const cancelBtn = e.target.closest("[data-confirm-cancel]");
+        if (cancelBtn) {
+          const phrase = pendingConfirmation ? pendingConfirmation.rawPhrase : "";
+          pendingConfirmation = null;
+          renderConfirmCard();
+          showToast(`Skipped "${phrase}"`, "info");
+          return;
+        }
+        const pickBtn = e.target.closest("[data-confirm-idx]");
+        if (!pickBtn) return;
+        const res = applyPendingConfirmation(Number(pickBtn.dataset.confirmIdx));
+        if (!res.ok) showToast(res.msg, "warn");
+      });
+
       document.getElementById("micBtn").addEventListener("click", () => {
+        if (isRequestingMic && !isListening) return;
         if (isListening || !userStoppedMic) stopListening();
         else startListening();
       });
 
-      // Mobile table & cart pills
+      // Mobile table, cart & keyboard dictation pills
       document.getElementById("mobileTablePill").addEventListener("click", () => setMobileView("tables"));
       document.getElementById("mobileCartPill").addEventListener("click", () => setMobileView("cart"));
+      document.getElementById("mobileDictateToggle").addEventListener("click", () => {
+        document.body.classList.toggle("show-dictate");
+        if (document.body.classList.contains("show-dictate")) {
+          const inp = document.getElementById("commandInput");
+          inp.focus();
+        }
+      });
 
       // Tables strip click & + Table button — opens that table's bill directly
       document.getElementById("tablesStrip").addEventListener("click", e => {

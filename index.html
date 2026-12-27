@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,6 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <title>VoiceBill POS — Voice Chatbot Billing</title>
+  <style id="dynamicPrintStyle"></style>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -52,7 +54,9 @@
     }
 
     button, input, select { font-family: inherit; }
-    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .topbar, .tables-bar, .voice-hero, .mobile-nav, .menu-grid { user-select: none; -webkit-user-select: none; }
+    input, textarea, select, pre.json-pre, .conversation-feed, .bill-table-wrap { user-select: text; -webkit-user-select: text; }
 
     /* ================= TOP BAR (DESKTOP) ================= */
     .topbar {
@@ -997,11 +1001,15 @@
 
       /* Hide desktop toolbar clutter on Voice home screen */
       .topbar-controls { gap: 6px; }
-      #langSelect, #helpBtn, #menuMgrBtn, #historyBtn { display: none; }
+      #langSelect, #helpBtn, #menuMgrBtn, #historyBtn, #logoutBtn, #printerBtn, #reportsBtn { display: none; }
       body.mob-view-cart #menuMgrBtn,
       body.mob-view-menu #menuMgrBtn,
       body.mob-view-tables #historyBtn,
+      body.mob-view-tables #reportsBtn,
+      body.mob-view-tables #profileBtn,
+      body.mob-view-cart #printerBtn,
       body.mob-view-cart #historyBtn { display: inline-flex; padding: 6px 8px; font-size: 0.74rem; }
+      #profileBtn { padding: 6px 8px; font-size: 0.74rem; }
       #ttsToggleBtn { padding: 6px 9px; font-size: 0.75rem; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #fff; }
       #ttsToggleBtn.active { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #a7f3d0; }
       body.mob-view-cart #ttsToggleBtn,
@@ -1227,6 +1235,155 @@
       @keyframes bump { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
     }
 
+    /* ================= LOGIN SCREEN ================= */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 55%, #064e3b 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+    }
+    .auth-overlay.open { display: flex; }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 26px 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+    .auth-brand .brand-logo { width: 52px; height: 52px; font-size: 1.55rem; border-radius: 15px; }
+    .auth-brand h1 { font-size: 1.32rem; font-weight: 800; color: var(--text); }
+    .auth-brand p { font-size: 0.82rem; color: var(--muted); }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg);
+      border-radius: 11px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .auth-tab.active { background: #fff; color: var(--text); box-shadow: var(--shadow-sm); }
+    .auth-error {
+      display: none;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .auth-error.show { display: block; }
+    .auth-note {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    /* ================= REPORTS DASHBOARD ================= */
+    .modal.modal-wide { max-width: 820px; }
+    .range-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .range-pill {
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .range-pill.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .date-custom-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+    .date-custom-row input { padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 7px; font-size: 0.78rem; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+    }
+    .kpi-card.highlight { background: #ecfdf5; border-color: #6ee7b7; }
+    .kpi-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.25rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .kpi-card.highlight .kpi-val { color: var(--accent-hover); }
+    .kpi-sub { font-size: 0.71rem; color: var(--muted); margin-top: 1px; }
+
+    .report-section-title { font-size: 0.82rem; font-weight: 800; color: var(--text); margin: 4px 0 6px; display: flex; align-items: center; gap: 6px; }
+    .pay-bar-list { display: flex; flex-direction: column; gap: 6px; }
+    .pay-bar-row { display: flex; flex-direction: column; gap: 3px; font-size: 0.78rem; }
+    .pay-bar-head { display: flex; justify-content: space-between; font-weight: 700; }
+    .pay-bar-track { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+    .pay-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+    .pay-bar-fill.upi { background: var(--indigo); }
+    .pay-bar-fill.card { background: var(--amber); }
+
+    .report-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table.report-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    table.report-table th { background: var(--surface-soft); padding: 7px 8px; text-align: left; font-size: 0.68rem; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    table.report-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.report-table tr:last-child td { border-bottom: none; }
+
+    /* Thermal Z-Report (hidden on screen, printed when body.printing-report is set) */
+    #printableReport { display: none; }
+    @media print {
+      body.printing-report #billColumn { display: none !important; }
+      body.printing-report #printableReport {
+        display: block !important;
+        font-family: 'Courier New', monospace !important;
+        color: #000 !important;
+        padding: 6px 8px !important;
+      }
+      body.printing-test #billColumn { display: none !important; }
+      body.printing-test #printableReport {
+        display: block !important;
+        font-family: 'Courier New', monospace !important;
+        color: #000 !important;
+        padding: 6px 8px !important;
+      }
+    }
+
+    /* ================= JSON VIEWER ================= */
+    .json-pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 11px;
+      padding: 13px;
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      max-height: 55vh;
+      overflow: auto;
+      white-space: pre;
+      tab-size: 2;
+    }
+
     /* ================= MODALS ================= */
     .overlay {
       position: fixed; inset: 0;
@@ -1359,7 +1516,11 @@
         </button>
         <button id="helpBtn" class="icon-btn" type="button">💡 Guide</button>
         <button id="menuMgrBtn" class="icon-btn" type="button">🍽️ Menu</button>
+        <button id="reportsBtn" class="icon-btn" type="button" title="Sales &amp; Earnings Reports">📊 Reports</button>
+        <button id="printerBtn" class="icon-btn" type="button" title="Thermal Printer Settings">🖨️ Printer</button>
         <button id="historyBtn" class="icon-btn" type="button">🗂️ Bills <span id="historyCount" class="badge-count">0</span></button>
+        <button id="profileBtn" class="icon-btn" type="button" title="Hotel Info &amp; Profile">⚙️ Profile</button>
+        <button id="logoutBtn" class="icon-btn" type="button" title="Logout" style="color:var(--danger);">🚪</button>
       </div>
     </div>
   </header>
@@ -1514,7 +1675,11 @@
         <div class="bill-header">
           <div class="print-only-header">
             <div id="printHotelName" style="font-size:16px; font-weight:800;">Royal Spice Hotel</div>
-            <div style="font-size:10px;">Tax Invoice</div>
+            <div id="printTagline" style="font-size:10px; display:none;"></div>
+            <div id="printAddress" style="font-size:10px; display:none;"></div>
+            <div id="printPhone" style="font-size:10px; display:none;"></div>
+            <div id="printGstinLine" style="font-size:9px; font-weight:700; display:none;"></div>
+            <div style="font-size:10px; margin-top:2px;">Tax Invoice</div>
           </div>
 
           <div class="bill-title-row">
@@ -1597,7 +1762,7 @@
           <div class="total-line">
             <label class="gst-toggle">
               <input id="gstToggle" class="no-print" type="checkbox" checked />
-              <span>GST (CGST 2.5% + SGST 2.5%)</span>
+              <span id="gstRateLabel">GST (CGST 2.5% + SGST 2.5%)</span>
             </label>
             <span>₹<span id="gstTotal">0.00</span></span>
           </div>
@@ -1631,11 +1796,16 @@
         </div>
 
         <div class="print-footer">
-          <div><strong>Thank you for dining with us!</strong></div>
+          <div id="printFooterMsg"><strong>Thank you for dining with us!</strong></div>
+          <div id="printUpiLine" style="display:none; margin-top:2px; font-weight:700;"></div>
           <div>Please visit again</div>
+          <div id="printFeedSpacer"></div>
         </div>
       </div>
     </section>
+
+    <!-- HIDDEN THERMAL Z-REPORT / TEST PRINT CONTAINER -->
+    <div id="printableReport"></div>
 
   </main>
 
@@ -1782,12 +1952,292 @@
       <div class="modal-body">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div id="historySummaryStats" class="section-meta"></div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="viewJsonBtn" class="icon-btn" type="button">{ } View JSON</button>
+            <button id="exportJsonBtn" class="icon-btn" type="button">⬇ JSON</button>
+            <button id="importJsonBtn" class="icon-btn" type="button">⬆ Import</button>
+            <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;" />
             <button id="exportCsvBtn" class="icon-btn" type="button">⬇ CSV</button>
             <button id="clearHistoryBtn" class="icon-btn" type="button" style="color:var(--danger);">🗑 Clear</button>
           </div>
         </div>
         <div id="historyList" style="display:flex; flex-direction:column; gap:9px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN / SIGNUP OVERLAY -->
+  <div id="authOverlay" class="auth-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">🎙️</div>
+        <h1 id="authTitle">VoiceBill POS</h1>
+        <p id="authSubtitle">Sign in or create your hotel owner account</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="authTabLogin" class="auth-tab" type="button">Login</button>
+        <button id="authTabSignup" class="auth-tab active" type="button">Create Account</button>
+      </div>
+
+      <div id="authError" class="auth-error"></div>
+
+      <form id="authForm" style="display:flex; flex-direction:column; gap:10px;" autocomplete="on">
+        <div id="signupOnlyFields" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="form-field">
+            <label for="authOwnerName">Owner / Cashier Name *</label>
+            <input id="authOwnerName" type="text" placeholder="e.g. Rajesh Patil" />
+          </div>
+          <div class="form-field">
+            <label for="authPhone">Mobile Number</label>
+            <input id="authPhone" type="tel" placeholder="e.g. 9876543210" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="authEmail">Email or Username *</label>
+          <input id="authEmail" type="text" placeholder="e.g. owner@hotel.com" required />
+        </div>
+
+        <div class="form-field">
+          <label for="authPassword">Password / PIN *</label>
+          <input id="authPassword" type="password" placeholder="Min 4 characters" minlength="4" required />
+        </div>
+
+        <button id="authSubmitBtn" class="btn btn-print" type="submit" style="width:100%; padding:12px; font-size:0.95rem; margin-top:4px;">Create Account &amp; Setup Hotel</button>
+      </form>
+
+      <div class="auth-note">
+        Account, hotel profile &amp; final bill JSON data are saved locally on this device (export JSON anytime from Bills).
+      </div>
+    </div>
+  </div>
+
+  <!-- HOTEL INFO & PROFILE SETUP / UPDATE MODAL -->
+  <div id="profileModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="profileModalTitle">🏨 Hotel Info &amp; Profile</h3>
+        <button id="profileCloseBtn" class="close-btn" type="button" data-close="profileModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="firstLoginBanner" style="display:none; padding:9px 12px; border-radius:9px; background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; font-size:0.82rem; font-weight:600;">
+          👋 Welcome! Complete your hotel details once — they'll appear automatically on every bill &amp; JSON backup.
+        </div>
+
+        <form id="profileForm" class="form-grid">
+          <div class="form-field">
+            <label for="profOwnerName">Owner / Cashier Name *</label>
+            <input id="profOwnerName" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="profEmail">Email / Username</label>
+            <input id="profEmail" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="profHotelName">Hotel / Restaurant Name *</label>
+            <input id="profHotelName" type="text" placeholder="e.g. Royal Spice Hotel" required />
+          </div>
+          <div class="form-field">
+            <label for="profTagline">Tagline</label>
+            <input id="profTagline" type="text" placeholder="e.g. Family Restaurant" />
+          </div>
+          <div class="form-field full">
+            <label for="profAddress">Address</label>
+            <input id="profAddress" type="text" placeholder="Shop / Street / Area" />
+          </div>
+          <div class="form-field">
+            <label for="profCity">City &amp; PIN</label>
+            <input id="profCity" type="text" placeholder="e.g. Pune 411001" />
+          </div>
+          <div class="form-field">
+            <label for="profPhone">Contact Phone</label>
+            <input id="profPhone" type="tel" placeholder="e.g. +91 9876543210" />
+          </div>
+          <div class="form-field">
+            <label for="profGstin">GSTIN (optional)</label>
+            <input id="profGstin" type="text" placeholder="27AAAAA0000A1Z5" />
+          </div>
+          <div class="form-field">
+            <label for="profFssai">FSSAI No. (optional)</label>
+            <input id="profFssai" type="text" placeholder="1152XXXXXXXXXX" />
+          </div>
+          <div class="form-field">
+            <label for="profGstPct">Default GST %</label>
+            <input id="profGstPct" type="number" min="0" max="28" step="0.5" value="5" />
+          </div>
+          <div class="form-field">
+            <label for="profBillPrefix">Bill Prefix</label>
+            <input id="profBillPrefix" type="text" placeholder="INV-" maxlength="10" value="INV-" />
+          </div>
+          <div class="form-field full">
+            <label for="profFooter">Receipt Footer Message</label>
+            <input id="profFooter" type="text" placeholder="Thank you for dining with us!" />
+          </div>
+          <div class="form-field full">
+            <label for="profNewPassword">New Password (leave blank to keep current)</label>
+            <input id="profNewPassword" type="password" placeholder="Min 4 characters" minlength="4" />
+          </div>
+          <div class="form-field full">
+            <label style="display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
+              <input id="profAutoJson" type="checkbox" style="width:16px; height:16px; accent-color:#059669;" />
+              Auto-download JSON file after every Final Bill generation
+            </label>
+          </div>
+          <div class="form-field full" style="flex-direction:row; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap;">
+            <button id="profileLogoutBtn" class="btn btn-danger-soft" type="button">🚪 Logout</button>
+            <button class="btn btn-print" type="submit">💾 Save &amp; Continue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- THERMAL PRINTER SETTINGS MODAL -->
+  <div id="printerModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="printerModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="printerModalTitle">🖨️ Thermal Printer Settings</h3>
+        <button class="close-btn" type="button" data-close="printerModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="printerForm" class="form-grid">
+          <div class="form-field">
+            <label for="prtPaperWidth">Paper Width</label>
+            <select id="prtPaperWidth">
+              <option value="80mm">80mm (Standard POS — 48 chars)</option>
+              <option value="58mm">58mm (Compact Bluetooth — 32 chars)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="prtFontSize">Receipt Font Size</label>
+            <select id="prtFontSize">
+              <option value="10">Small (10px)</option>
+              <option value="11" selected>Normal (11px)</option>
+              <option value="12.5">Large (12.5px)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="prtCopies">Copies per Final Bill</label>
+            <select id="prtCopies">
+              <option value="1">1 Copy</option>
+              <option value="2">2 Copies (Customer + Kitchen)</option>
+              <option value="3">3 Copies</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="prtFeedLines">Bottom Tear-Off Feed Lines</label>
+            <input id="prtFeedLines" type="number" min="0" max="8" value="2" />
+          </div>
+          <div class="form-field">
+            <label for="prtAlign">Header Alignment</label>
+            <select id="prtAlign">
+              <option value="center">Center</option>
+              <option value="left">Left</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="prtUpiId">Print UPI ID (optional)</label>
+            <input id="prtUpiId" type="text" placeholder="e.g. hotelname@upi" />
+          </div>
+
+          <div class="form-field full" style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; background:var(--surface-soft); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+            <label style="display:flex; align-items:center; gap:7px; font-weight:600; cursor:pointer;"><input id="prtAutoPrintFinal" type="checkbox" checked /> Auto-print on Final Bill</label>
+            <label style="display:flex; align-items:center; gap:7px; font-weight:600; cursor:pointer;"><input id="prtShowGstin" type="checkbox" checked /> Show GSTIN / FSSAI</label>
+            <label style="display:flex; align-items:center; gap:7px; font-weight:600; cursor:pointer;"><input id="prtShowAddress" type="checkbox" checked /> Show Address &amp; Phone</label>
+            <label style="display:flex; align-items:center; gap:7px; font-weight:600; cursor:pointer;"><input id="prtShowCustomer" type="checkbox" checked /> Show Customer &amp; Table</label>
+            <label style="display:flex; align-items:center; gap:7px; font-weight:600; cursor:pointer;"><input id="prtShowRate" type="checkbox" checked /> Show Item Rate Column</label>
+            <label style="display:flex; align-items:center; gap:7px; font-weight:600; cursor:pointer;"><input id="prtShowPayment" type="checkbox" checked /> Show Payment Mode</label>
+          </div>
+
+          <div class="form-field full" style="flex-direction:row; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="testPrintBtn" class="btn btn-ghost" type="button">🧪 Test Print</button>
+              <button id="copyEscPosBtn" class="btn btn-ghost" type="button">📋 Copy Text</button>
+              <button id="rawBtBtn" class="btn btn-ghost" type="button">📲 RawBT (Android)</button>
+            </div>
+            <button class="btn btn-print" type="submit">💾 Save Printer</button>
+          </div>
+        </form>
+        <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+          <strong>Tip for thermal printing:</strong> In the browser print dialog, set <strong>Margins → None</strong>, turn off <strong>Headers &amp; footers</strong>, and choose your thermal printer (58mm/80mm). On Android Bluetooth printers, tap <strong>RawBT</strong> or copy the formatted ESC/POS text.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINAL BILLS & EARNINGS REPORTS MODAL -->
+  <div id="reportsModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="reportsModalTitle">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="reportsModalTitle">📊 Final Bills &amp; Earnings Report</h3>
+        <button class="close-btn" type="button" data-close="reportsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div id="reportRangePills" class="range-pills">
+            <button type="button" class="range-pill active" data-range="today">Today</button>
+            <button type="button" class="range-pill" data-range="yesterday">Yesterday</button>
+            <button type="button" class="range-pill" data-range="week">7 Days</button>
+            <button type="button" class="range-pill" data-range="month">This Month</button>
+            <button type="button" class="range-pill" data-range="all">All Time</button>
+            <button type="button" class="range-pill" data-range="custom">Custom</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="printReportBtn" class="btn btn-print" type="button" style="padding:6px 12px; font-size:0.78rem;">🖨️ Thermal Z-Report</button>
+            <button id="exportReportCsvBtn" class="icon-btn" type="button">⬇ CSV</button>
+            <button id="exportReportJsonBtn" class="icon-btn" type="button">⬇ JSON</button>
+          </div>
+        </div>
+
+        <div id="customDateRow" class="date-custom-row" style="display:none;">
+          <label>From <input id="repFromDate" type="date" /></label>
+          <label>To <input id="repToDate" type="date" /></label>
+          <button id="applyCustomDateBtn" class="icon-btn" type="button">Apply</button>
+        </div>
+
+        <div id="reportKpiGrid" class="kpi-grid"></div>
+
+        <div>
+          <div class="report-section-title">💳 Payment Mode Earnings</div>
+          <div id="reportPayBars" class="pay-bar-list"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+          <div>
+            <div class="report-section-title">🪑 Table-wise Earnings</div>
+            <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Table</th><th class="text-center">Bills</th><th class="text-center">Items</th><th class="text-right">Earnings</th></tr></thead><tbody id="reportTableBody"></tbody></table></div>
+          </div>
+          <div>
+            <div class="report-section-title">🔥 Top-Selling Dishes</div>
+            <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Dish</th><th class="text-center">Qty</th><th class="text-right">Revenue</th></tr></thead><tbody id="reportTopDishesBody"></tbody></table></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="report-section-title">🧾 Final Bills Breakdown</div>
+          <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Bill</th><th>Date</th><th>Table</th><th>Mode</th><th class="text-right">Sub</th><th class="text-right">Disc</th><th class="text-right">GST</th><th class="text-right">Total</th></tr></thead><tbody id="reportBillsBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MASTER JSON VIEWER MODAL -->
+  <div id="jsonModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="jsonModalTitle">{ } Whole Data — JSON Store</h3>
+        <button class="close-btn" type="button" data-close="jsonModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span id="jsonMetaInfo" class="section-meta">Auto-saved after every Final Bill generation.</span>
+          <div style="display:flex; gap:8px;">
+            <button id="copyJsonBtn" class="icon-btn" type="button">📋 Copy</button>
+            <button id="downloadJsonModalBtn" class="btn btn-print" type="button" style="padding:7px 12px; font-size:0.8rem;">⬇ Download .json</button>
+          </div>
+        </div>
+        <pre id="jsonPre" class="json-pre"></pre>
       </div>
     </div>
   </div>
@@ -1806,7 +2256,42 @@
         tables: "voicebill_tables_v5",
         activeKey: "voicebill_active_key_v5",
         history: "voicebill_history_v5",
-        settings: "voicebill_settings_v5"
+        settings: "voicebill_settings_v5",
+        user: "voicebill_user_v1",
+        session: "voicebill_session_v1",
+        hotelProfile: "voicebill_hotel_profile_v1",
+        printer: "voicebill_printer_v1",
+        jsonDb: "voicebill_json_db_v1"
+      };
+
+      const DEFAULT_PRINTER_SETTINGS = {
+        paperWidth: "80mm", // '58mm' | '80mm'
+        fontSize: "11",
+        copies: 1,
+        feedLines: 2,
+        align: "center",
+        upiId: "",
+        autoPrintFinal: true,
+        showGstin: true,
+        showAddress: true,
+        showCustomer: true,
+        showRate: true,
+        showPayment: true
+      };
+
+      const DEFAULT_HOTEL_PROFILE = {
+        hotelName: "Royal Spice Hotel",
+        tagline: "",
+        address: "",
+        city: "",
+        phone: "",
+        gstin: "",
+        fssai: "",
+        defaultGstPercent: 5,
+        billPrefix: "INV-",
+        footerMessage: "Thank you for dining with us!",
+        autoDownloadJson: false,
+        updatedAt: null
       };
 
       const DEFAULT_MENU = [
@@ -1841,6 +2326,11 @@
 
       let menuDatabase = loadJSON(STORAGE_KEYS.menu, DEFAULT_MENU);
       let billsHistory = loadJSON(STORAGE_KEYS.history, []);
+      let userAccount = loadJSON(STORAGE_KEYS.user, null);
+      let authSession = loadJSON(STORAGE_KEYS.session, null);
+      let hotelProfile = Object.assign({}, DEFAULT_HOTEL_PROFILE, loadJSON(STORAGE_KEYS.hotelProfile, {}));
+      let printerSettings = Object.assign({}, DEFAULT_PRINTER_SETTINGS, loadJSON(STORAGE_KEYS.printer, {}));
+      let activeReportRange = "today";
       // continuous defaults to FALSE so mic stops cleanly after each utterance (prevents repeat adding!)
       let settings = Object.assign({
         hotelName: "Royal Spice Hotel",
@@ -1997,7 +2487,275 @@
           localStorage.setItem(STORAGE_KEYS.activeKey, JSON.stringify(activeTableKey));
           localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(billsHistory));
           localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+          localStorage.setItem(STORAGE_KEYS.hotelProfile, JSON.stringify(hotelProfile));
+          localStorage.setItem(STORAGE_KEYS.printer, JSON.stringify(printerSettings));
+          if (userAccount) localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(userAccount));
+          if (authSession) localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(authSession));
+          else localStorage.removeItem(STORAGE_KEYS.session);
         } catch {}
+      }
+
+      // ================= AUTH, SECURITY, HOTEL PROFILE & FULL JSON DATABASE =================
+      const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MB safety limit
+      const IDLE_LOGOUT_MS = 30 * 60 * 1000; // 30 minutes inactivity auto-lock
+      const MAX_LOGIN_ATTEMPTS = 5;
+      const LOGIN_LOCKOUT_MS = 30 * 1000; // 30 seconds brute-force cooldown
+      let failedLoginAttempts = 0;
+      let loginLockedUntil = 0;
+      let idleTimer = null;
+
+      function generateSaltHex(bytes = 16) {
+        try {
+          if (window.crypto && window.crypto.getRandomValues) {
+            const arr = new Uint8Array(bytes);
+            window.crypto.getRandomValues(arr);
+            return Array.from(arr).map(b => b.toString(16).padStart(2, "0")).join("");
+          }
+        } catch {}
+        return Math.random().toString(16).slice(2) + Date.now().toString(16);
+      }
+
+      // Per-user random-salted PBKDF2-SHA256 (100,000 iterations) with safe fallback
+      async function hashPassword(plain, saltHex) {
+        const str = String(plain || "");
+        const salt = saltHex || generateSaltHex(16);
+        try {
+          if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey("raw", enc.encode(str), "PBKDF2", false, ["deriveBits"]);
+            const derived = await window.crypto.subtle.deriveBits(
+              { name: "PBKDF2", salt: enc.encode("vb$" + salt), iterations: 100000, hash: "SHA-256" },
+              keyMaterial,
+              256
+            );
+            const hex = Array.from(new Uint8Array(derived)).map(b => b.toString(16).padStart(2, "0")).join("");
+            return `pbkdf2$${salt}$${hex}`;
+          }
+        } catch {}
+        let h = 2166136261;
+        const salted = salt + "::" + str;
+        for (let i = 0; i < salted.length; i++) {
+          h ^= salted.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return `fb$${salt}$${(h >>> 0).toString(16)}`;
+      }
+
+      async function verifyPassword(plain, storedHash) {
+        if (!storedHash) return false;
+        if (storedHash.startsWith("pbkdf2$") || storedHash.startsWith("fb$")) {
+          const parts = storedHash.split("$");
+          if (parts.length !== 3) return false;
+          const computed = await hashPassword(plain, parts[1]);
+          return computed === storedHash;
+        }
+        // Legacy unsalted SHA-256 compatibility
+        try {
+          if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode("voicebill::" + String(plain || "")));
+            const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+            return hex === storedHash;
+          }
+        } catch {}
+        return false;
+      }
+
+      function computeQuickChecksum(str) {
+        // Lightweight tamper-detection checksum (FNV-1a 32-bit hex) stored with JSON snapshot
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16).padStart(8, "0");
+      }
+
+      // Safe JSON parser stripping prototype-pollution keys
+      function safeJsonParse(rawText) {
+        return JSON.parse(rawText, (key, value) => {
+          if (key === "__proto__" || key === "constructor" || key === "prototype") return undefined;
+          return value;
+        });
+      }
+
+      function resetIdleTimer() {
+        clearTimeout(idleTimer);
+        if (authSession && authSession.loggedIn && userAccount) {
+          idleTimer = setTimeout(() => {
+            if (authSession && authSession.loggedIn) {
+              doLogout();
+              showToast("Session locked after inactivity", "warn");
+            }
+          }, IDLE_LOGOUT_MS);
+        }
+      }
+
+      function formatBillCode(billNo) {
+        const prefix = hotelProfile.billPrefix != null ? String(hotelProfile.billPrefix) : "#";
+        return `${prefix}${billNo}`;
+      }
+
+      function buildFullJsonDatabase() {
+        const byPaymentMode = { Cash: 0, UPI: 0, Card: 0 };
+        let totalRevenue = 0;
+        let totalGst = 0;
+        let totalDiscount = 0;
+        const cleanBills = billsHistory.map(b => {
+          const copy = JSON.parse(JSON.stringify(b));
+          copy.checksum = computeQuickChecksum(`${copy.billCode || copy.billNo}|${copy.totals?.grandTotal || 0}|${(copy.items || []).length}`);
+          return copy;
+        });
+        for (const b of cleanBills) {
+          const gt = Number(b.totals?.grandTotal || 0);
+          totalRevenue = round2(totalRevenue + gt);
+          totalGst = round2(totalGst + Number(b.totals?.gst || 0));
+          totalDiscount = round2(totalDiscount + Number(b.totals?.discount || 0));
+          const pm = b.paymentMode || "Cash";
+          byPaymentMode[pm] = round2((byPaymentMode[pm] || 0) + gt);
+        }
+        const payload = {
+          schemaVersion: "1.0",
+          savedAt: new Date().toISOString(),
+          hotelProfile: Object.assign({}, hotelProfile),
+          ownerProfile: userAccount ? {
+            ownerName: userAccount.ownerName || "",
+            email: userAccount.email || "",
+            phone: userAccount.phone || "",
+            createdAt: userAccount.createdAt || null
+          } : null,
+          summary: {
+            totalFinalBills: cleanBills.length,
+            totalRevenue,
+            totalGst,
+            totalDiscount,
+            byPaymentMode
+          },
+          menu: JSON.parse(JSON.stringify(menuDatabase)),
+          activeTables: JSON.parse(JSON.stringify(tables)),
+          finalBills: cleanBills
+        };
+        payload.integrityChecksum = computeQuickChecksum(JSON.stringify(payload.summary) + "|" + cleanBills.length);
+        return payload;
+      }
+
+      function persistJsonDatabase(triggerDownload = false) {
+        const db = buildFullJsonDatabase();
+        try {
+          localStorage.setItem(STORAGE_KEYS.jsonDb, JSON.stringify(db));
+        } catch {}
+        if (triggerDownload) {
+          downloadJsonObject(db, `voicebill-data-${new Date().toISOString().slice(0, 10)}.json`);
+        }
+        return db;
+      }
+
+      function downloadJsonObject(obj, filename) {
+        try {
+          const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch {}
+      }
+
+      function applyHotelProfileToUI() {
+        const hName = hotelProfile.hotelName || settings.hotelName || "Royal Spice Hotel";
+        settings.hotelName = hName;
+        const nameInput = document.getElementById("hotelNameInput");
+        if (nameInput) nameInput.value = hName;
+
+        const pName = document.getElementById("printHotelName");
+        if (pName) pName.textContent = hName;
+        const setOpt = (id, text) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (text) { el.textContent = text; el.style.display = "block"; }
+          else { el.textContent = ""; el.style.display = "none"; }
+        };
+        setOpt("printTagline", hotelProfile.tagline);
+        const fullAddr = [hotelProfile.address, hotelProfile.city].filter(Boolean).join(", ");
+        setOpt("printAddress", fullAddr);
+        setOpt("printPhone", hotelProfile.phone ? `Ph: ${hotelProfile.phone}` : "");
+        const ids = [];
+        if (hotelProfile.gstin) ids.push(`GSTIN: ${hotelProfile.gstin}`);
+        if (hotelProfile.fssai) ids.push(`FSSAI: ${hotelProfile.fssai}`);
+        setOpt("printGstinLine", ids.join(" | "));
+
+        const footer = document.getElementById("printFooterMsg");
+        if (footer) footer.innerHTML = `<strong>${escapeHtml(hotelProfile.footerMessage || "Thank you for dining with us!")}</strong>`;
+
+        const gstPct = Math.max(0, Number(hotelProfile.defaultGstPercent ?? 5));
+        const half = round2(gstPct / 2);
+        const gstLbl = document.getElementById("gstRateLabel");
+        if (gstLbl) gstLbl.textContent = gstPct > 0 ? `GST (CGST ${half}% + SGST ${half}%)` : "GST (0%)";
+      }
+
+      let authMode = "signup"; // 'login' | 'signup'
+      function setAuthMode(mode) {
+        authMode = mode;
+        document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
+        document.getElementById("authTabSignup").classList.toggle("active", mode === "signup");
+        document.getElementById("signupOnlyFields").style.display = mode === "signup" ? "flex" : "none";
+        document.getElementById("authOwnerName").required = mode === "signup";
+        document.getElementById("authSubmitBtn").textContent = mode === "signup" ? "Create Account & Setup Hotel" : "Login to POS";
+        document.getElementById("authError").classList.remove("show");
+      }
+
+      function showAuthError(msg) {
+        const el = document.getElementById("authError");
+        el.textContent = msg;
+        el.classList.add("show");
+      }
+
+      function openProfileModal(isFirstLogin = false) {
+        document.getElementById("firstLoginBanner").style.display = isFirstLogin ? "block" : "none";
+        document.getElementById("profileCloseBtn").style.display = isFirstLogin ? "none" : "inline-block";
+        document.getElementById("profileModalTitle").textContent = isFirstLogin ? "🏨 Welcome — Setup Hotel Profile" : "🏨 Hotel Info & Profile";
+
+        document.getElementById("profOwnerName").value = userAccount?.ownerName || "";
+        document.getElementById("profEmail").value = userAccount?.email || "";
+        document.getElementById("profHotelName").value = hotelProfile.hotelName || settings.hotelName || "";
+        document.getElementById("profTagline").value = hotelProfile.tagline || "";
+        document.getElementById("profAddress").value = hotelProfile.address || "";
+        document.getElementById("profCity").value = hotelProfile.city || "";
+        document.getElementById("profPhone").value = hotelProfile.phone || userAccount?.phone || "";
+        document.getElementById("profGstin").value = hotelProfile.gstin || "";
+        document.getElementById("profFssai").value = hotelProfile.fssai || "";
+        document.getElementById("profGstPct").value = hotelProfile.defaultGstPercent ?? 5;
+        document.getElementById("profBillPrefix").value = hotelProfile.billPrefix ?? "INV-";
+        document.getElementById("profFooter").value = hotelProfile.footerMessage || "Thank you for dining with us!";
+        document.getElementById("profNewPassword").value = "";
+        document.getElementById("profAutoJson").checked = Boolean(hotelProfile.autoDownloadJson);
+        document.getElementById("profileModal").classList.add("open");
+      }
+
+      function checkAuthOnStartup() {
+        const overlay = document.getElementById("authOverlay");
+        if (!overlay) return;
+        if (authSession && authSession.loggedIn && userAccount) {
+          overlay.classList.remove("open");
+          applyHotelProfileToUI();
+          if (!userAccount.profileCompleted) {
+            openProfileModal(true);
+          }
+          return;
+        }
+        // Not logged in: show Login (if account exists) or Create Account (first time)
+        setAuthMode(userAccount ? "login" : "signup");
+        if (userAccount?.email) document.getElementById("authEmail").value = userAccount.email;
+        overlay.classList.add("open");
+      }
+
+      function doLogout() {
+        authSession = null;
+        stopListening();
+        saveAll();
+        document.getElementById("profileModal").classList.remove("open");
+        checkAuthOnStartup();
+        showToast("Logged out", "info");
       }
 
       function pushUndoSnapshot() {
@@ -2054,12 +2812,13 @@
           : Math.max(0, Number(bill.discountValue) || 0);
         const discount = round2(Math.min(subTotal, rawDisc));
         const taxable = round2(subTotal - discount);
-        const gst = bill.gstEnabled ? round2(taxable * 0.05) : 0;
+        const gstRate = Math.max(0, Number(hotelProfile.defaultGstPercent ?? 5)) / 100;
+        const gst = bill.gstEnabled ? round2(taxable * gstRate) : 0;
         const cgst = round2(gst / 2);
         const sgst = round2(gst - cgst);
         const preRound = round2(taxable + gst);
         const grandTotal = Math.round(preRound);
-        return { subTotal, itemCount, discount, taxable, gst, cgst, sgst, roundOff: round2(grandTotal - preRound), grandTotal };
+        return { subTotal, itemCount, discount, taxable, gstRatePct: round2(gstRate * 100), gst, cgst, sgst, roundOff: round2(grandTotal - preRound), grandTotal };
       }
 
       function getOccupiedTablesSummary() {
@@ -2662,6 +3421,10 @@
         ["रोटी", "roti"], ["चपाती", "roti"], ["पोळी", "roti"], ["नान", "naan"], ["पराठा", "paratha"],
         ["भात", "rice"], ["चावल", "rice"], ["पापड", "papad"], ["पापड़", "papad"], ["रायता", "raita"],
 
+        // Marathi / Hindi reports & earnings phrases
+        ["आजची कमाई", "today earnings"], ["आज की कमाई", "today earnings"],
+        ["कमाई रिपोर्ट", "earnings report"], ["सेल्स रिपोर्ट", "sales report"],
+        ["कमाई", "earnings"], ["रिपोर्ट", "reports"],
         // Multi-word commands (Marathi & Hindi)
         ["अंतिम बिल", "final bill"], ["फायनल बिल", "final bill"], ["फाइनल बिल", "final bill"],
         ["काढून टाका", "remove"], ["हटा दो", "remove"], ["निकाल दो", "remove"], ["कमी करा", "remove"], ["कम करो", "remove"],
@@ -2848,6 +3611,24 @@
             else if (st === "pending") reply = `${b.label} is pending: ${formatQty(t.itemCount)} items, total ₹${t.grandTotal}. Final bill not generated yet.`;
             else reply = `${b.label} final bill #${b.billNo} is generated and locked at ₹${t.grandTotal}. No changes allowed.`;
             addBotConversation(original, source, [{ type: st === "vacant" ? "del" : st === "pending" ? "warn" : "add", label: `${b.label}: ${st.toUpperCase()}` }], reply, "ok");
+            return;
+          }
+
+          // C0. Earnings / Sales / Final Bills Report Query
+          if (/\b(?:reports?|earnings?|sales?\s+report|daily\s+sales?|today(?:'s)?\s+(?:earnings?|sales?|income|collection|revenue)|how\s+much\s+earned|total\s+earnings?|aaj\s+ki\s+kamai)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+            const isToday = /\b(?:today|daily|aaj)\b/.test(working);
+            activeReportRange = isToday ? "today" : "all";
+            const rep = computeEarningsReport(filterBillsByRange(activeReportRange));
+            const rangeLbl = isToday ? "Today" : "All time";
+            const reply = rep.billCount === 0
+              ? `${rangeLbl}: 0 final bills, ₹0 earnings so far.`
+              : `${rangeLbl}: ${rep.billCount} final ${rep.billCount === 1 ? "bill" : "bills"}, earnings ₹${rep.totalRevenue}. Cash ₹${rep.byPayment.Cash}, UPI ₹${rep.byPayment.UPI}, Card ₹${rep.byPayment.Card}.`;
+            renderReportsModal();
+            openModal("reportsModal");
+            addBotConversation(original, source, [
+              { type: "add", label: `${rangeLbl}: ₹${rep.totalRevenue}` },
+              { type: "info", label: `${rep.billCount} Final Bills` }
+            ], reply, "ok");
             return;
           }
 
@@ -3627,13 +4408,18 @@
         if (state.items.length === 0) return null;
         const record = {
           billNo: state.billNo,
+          billCode: formatBillCode(state.billNo),
+          status: state.finalized ? "FINAL" : "PENDING",
           createdAt: state.createdAt,
+          finalizedAt: state.finalizedAt || null,
           closedAt: new Date().toISOString(),
           orderType: state.orderType,
           tableNo: state.tableNo,
           label: state.label,
           customerName: state.customerName || "Walk-in Guest",
           paymentMode: state.paymentMode,
+          hotelName: hotelProfile.hotelName || settings.hotelName,
+          hotelGstin: hotelProfile.gstin || "",
           items: JSON.parse(JSON.stringify(state.items)),
           discountValue: state.discountValue,
           discountType: state.discountType,
@@ -3644,7 +4430,7 @@
         const existingIdx = billsHistory.findIndex(b => b.billNo === state.billNo);
         if (existingIdx > -1) billsHistory[existingIdx] = record;
         else billsHistory.unshift(record);
-        if (billsHistory.length > 200) billsHistory.pop();
+        if (billsHistory.length > 500) billsHistory.pop();
         return record;
       }
 
@@ -3668,6 +4454,144 @@
         return archived;
       }
 
+      // ================= THERMAL PRINTER SETTINGS & ESC/POS TEXT BUILDER =================
+      function applyPrinterSettings() {
+        const w = printerSettings.paperWidth === "58mm" ? "58mm" : "80mm";
+        const fs = Number(printerSettings.fontSize) || 11;
+        const align = printerSettings.align === "left" ? "left" : "center";
+        const feedLines = Math.min(8, Math.max(0, parseInt(printerSettings.feedLines, 10) || 0));
+
+        const styleEl = document.getElementById("dynamicPrintStyle");
+        if (styleEl) {
+          styleEl.textContent = `@media print {
+            @page { size: ${w} auto; margin: 0; }
+            #billColumn, #printableReport, .bill-card { width: ${w} !important; max-width: ${w} !important; }
+            .print-only-header { text-align: ${align} !important; }
+            table.bill-table, table.bill-table th, table.bill-table td, .total-line, .grand-total-bar span:first-child, #printableReport { font-size: ${fs}px !important; }
+            .grand-total-val { font-size: ${fs + 4}px !important; }
+            ${printerSettings.showGstin ? "" : "#printGstinLine { display: none !important; }"}
+            ${printerSettings.showAddress ? "" : "#printAddress, #printPhone { display: none !important; }"}
+            ${printerSettings.showCustomer ? "" : "#printMetaLine { display: none !important; }"}
+            ${printerSettings.showPayment ? "" : "#printPaymentLine { display: none !important; }"}
+            ${printerSettings.showRate ? "" : "table.bill-table th:nth-child(3), table.bill-table td:nth-child(3) { display: none !important; }"}
+          }`;
+        }
+
+        const upiLine = document.getElementById("printUpiLine");
+        if (upiLine) {
+          if (printerSettings.upiId) {
+            upiLine.textContent = `UPI: ${printerSettings.upiId}`;
+            upiLine.style.display = "block";
+          } else {
+            upiLine.style.display = "none";
+          }
+        }
+        const spacer = document.getElementById("printFeedSpacer");
+        if (spacer) spacer.innerHTML = feedLines > 0 ? "<br/>".repeat(feedLines) : "";
+      }
+
+      function openPrinterModal() {
+        document.getElementById("prtPaperWidth").value = printerSettings.paperWidth || "80mm";
+        document.getElementById("prtFontSize").value = String(printerSettings.fontSize || "11");
+        document.getElementById("prtCopies").value = String(printerSettings.copies || 1);
+        document.getElementById("prtFeedLines").value = String(printerSettings.feedLines ?? 2);
+        document.getElementById("prtAlign").value = printerSettings.align || "center";
+        document.getElementById("prtUpiId").value = printerSettings.upiId || "";
+        document.getElementById("prtAutoPrintFinal").checked = printerSettings.autoPrintFinal !== false;
+        document.getElementById("prtShowGstin").checked = printerSettings.showGstin !== false;
+        document.getElementById("prtShowAddress").checked = printerSettings.showAddress !== false;
+        document.getElementById("prtShowCustomer").checked = printerSettings.showCustomer !== false;
+        document.getElementById("prtShowRate").checked = printerSettings.showRate !== false;
+        document.getElementById("prtShowPayment").checked = printerSettings.showPayment !== false;
+        openModal("printerModal");
+      }
+
+      function padLR(left, right, width) {
+        const l = String(left);
+        const r = String(right);
+        const gap = Math.max(1, width - l.length - r.length);
+        return l.slice(0, Math.max(1, width - r.length - 1)) + " ".repeat(gap) + r;
+      }
+
+      function centerText(text, width) {
+        const s = String(text).slice(0, width);
+        const pad = Math.max(0, Math.floor((width - s.length) / 2));
+        return " ".repeat(pad) + s;
+      }
+
+      function buildEscPosText(bill) {
+        const w = printerSettings.paperWidth === "58mm" ? 32 : 48;
+        const line = "-".repeat(w);
+        const eq = "=".repeat(w);
+        const out = [];
+        const fmt = txt => printerSettings.align === "left" ? String(txt) : centerText(txt, w);
+
+        out.push(fmt((hotelProfile.hotelName || "Hotel").toUpperCase()));
+        if (hotelProfile.tagline) out.push(fmt(hotelProfile.tagline));
+        if (printerSettings.showAddress) {
+          const addr = [hotelProfile.address, hotelProfile.city].filter(Boolean).join(", ");
+          if (addr) out.push(fmt(addr));
+          if (hotelProfile.phone) out.push(fmt("Ph: " + hotelProfile.phone));
+        }
+        if (printerSettings.showGstin) {
+          if (hotelProfile.gstin) out.push(fmt("GSTIN: " + hotelProfile.gstin));
+          if (hotelProfile.fssai) out.push(fmt("FSSAI: " + hotelProfile.fssai));
+        }
+        out.push(fmt("TAX INVOICE - FINAL BILL"));
+        out.push(line);
+        out.push(padLR(`Bill: ${formatBillCode(bill.billNo)}`, formatDateTime(bill.finalizedAt || bill.createdAt), w));
+        if (printerSettings.showCustomer) {
+          out.push(padLR(bill.label || bill.orderType, bill.customerName || "Walk-in", w));
+        }
+        out.push(line);
+        out.push(padLR("ITEM  QTY", "AMOUNT", w));
+        out.push(line);
+        for (const it of (bill.items || [])) {
+          const amt = round2(it.qty * it.price).toFixed(2);
+          out.push(padLR(`${it.name} x${formatQty(it.qty)}`, amt, w));
+        }
+        out.push(line);
+        const t = computeTotalsFor(bill);
+        out.push(padLR("Subtotal", "Rs." + t.subTotal.toFixed(2), w));
+        if (t.discount > 0) out.push(padLR("Discount", "-Rs." + t.discount.toFixed(2), w));
+        if (bill.gstEnabled && t.gst > 0) {
+          const half = round2(t.gstRatePct / 2);
+          out.push(padLR(`CGST (${half}%)`, "Rs." + t.cgst.toFixed(2), w));
+          out.push(padLR(`SGST (${half}%)`, "Rs." + t.sgst.toFixed(2), w));
+        }
+        out.push(eq);
+        out.push(padLR("GRAND TOTAL", "Rs." + t.grandTotal.toFixed(2), w));
+        out.push(eq);
+        if (printerSettings.showPayment) out.push(padLR("Payment", bill.paymentMode || "Cash", w));
+        if (printerSettings.upiId) out.push(fmt("UPI: " + printerSettings.upiId));
+        out.push(fmt(hotelProfile.footerMessage || "Thank you for dining with us!"));
+        out.push(fmt("Please visit again"));
+        for (let f = 0; f < Math.min(8, Math.max(0, parseInt(printerSettings.feedLines, 10) || 0)); f++) out.push("");
+        return out.join("\n");
+      }
+
+      function triggerTestThermalPrint() {
+        applyPrinterSettings();
+        const w = printerSettings.paperWidth === "58mm" ? 32 : 48;
+        const dash = "-".repeat(w);
+        const sample = `
+          <div style="text-align:${printerSettings.align === "left" ? "left" : "center"}; font-weight:800;">${escapeHtml(hotelProfile.hotelName || "Royal Spice Hotel")}</div>
+          <div style="text-align:${printerSettings.align === "left" ? "left" : "center"};">*** THERMAL TEST PRINT ***</div>
+          <div style="text-align:${printerSettings.align === "left" ? "left" : "center"};">Width: ${escapeHtml(printerSettings.paperWidth)} | Font: ${escapeHtml(printerSettings.fontSize)}px</div>
+          <div>${dash}</div>
+          <div style="display:flex; justify-content:space-between;"><span>Sample Dal Fry x1</span><span>140.00</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>Sample Butter Naan x2</span><span>90.00</span></div>
+          <div>${dash}</div>
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>TOTAL</span><span>Rs.242.00</span></div>
+          <div style="text-align:center; margin-top:6px;">Printer OK! Ready for Final Bills.</div>
+          ${"<br/>".repeat(Math.min(8, Math.max(0, parseInt(printerSettings.feedLines, 10) || 0)))}
+        `;
+        document.getElementById("printableReport").innerHTML = sample;
+        document.body.classList.add("printing-test");
+        window.print();
+        setTimeout(() => document.body.classList.remove("printing-test"), 400);
+      }
+
       function triggerGenerateBill(fromVoice = false) {
         if (state.items.length === 0) {
           showToast(`${state.label} is vacant — cannot generate a bill`, "warn");
@@ -3682,8 +4606,9 @@
         }
 
         document.getElementById("billDate").textContent = formatDateTime(state.finalizedAt || new Date().toISOString());
-        document.getElementById("printHotelName").textContent = settings.hotelName || "Hotel";
-        const meta = [`Bill #${state.billNo}`, state.orderType];
+        applyHotelProfileToUI();
+        applyPrinterSettings();
+        const meta = [formatBillCode(state.billNo), state.orderType];
         if (state.tableNo) meta.push(`Table ${state.tableNo}`);
         if (state.customerName) meta.push(state.customerName);
         meta.push("FINAL BILL");
@@ -3702,11 +4627,229 @@
 
         archiveCurrentBill();
         saveAll();
+        // Store the WHOLE dataset in structured JSON format after every Final Bill generation!
+        persistJsonDatabase(!wasAlreadyFinal && Boolean(hotelProfile.autoDownloadJson));
         renderAll();
 
-        if (!fromVoice || settings.autoPrint) window.print();
-        else showToast(wasAlreadyFinal ? `Reprint Final Bill #${state.billNo}` : `🔒 Final Bill #${state.billNo} locked (₹${t.grandTotal})`, "success");
+        const shouldPrintNow = !fromVoice || Boolean(printerSettings.autoPrintFinal);
+        if (shouldPrintNow) {
+          const copies = Math.min(3, Math.max(1, parseInt(printerSettings.copies, 10) || 1));
+          document.body.classList.remove("printing-report", "printing-test");
+          window.print();
+          if (copies > 1) showToast(`Print ${copies} copies configured — print remaining ${copies - 1} if needed`, "info");
+        } else {
+          showToast(wasAlreadyFinal ? `Reprint Final Bill ${formatBillCode(state.billNo)}` : `🔒 Final Bill ${formatBillCode(state.billNo)} saved to JSON (₹${t.grandTotal})`, "success");
+        }
         return true;
+      }
+
+      // ================= FINAL BILLS & EARNINGS REPORTS ENGINE =================
+      function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+      function endOfDay(d) { const x = new Date(d); x.setHours(23, 59, 59, 999); return x; }
+
+      function filterBillsByRange(range, customFrom, customTo) {
+        const now = new Date();
+        let minMs = -Infinity;
+        let maxMs = Infinity;
+        if (range === "today") {
+          minMs = startOfDay(now).getTime();
+          maxMs = endOfDay(now).getTime();
+        } else if (range === "yesterday") {
+          const y = new Date(now); y.setDate(y.getDate() - 1);
+          minMs = startOfDay(y).getTime();
+          maxMs = endOfDay(y).getTime();
+        } else if (range === "week") {
+          const w = new Date(now); w.setDate(w.getDate() - 6);
+          minMs = startOfDay(w).getTime();
+          maxMs = endOfDay(now).getTime();
+        } else if (range === "month") {
+          const m = new Date(now.getFullYear(), now.getMonth(), 1);
+          minMs = m.getTime();
+          maxMs = endOfDay(now).getTime();
+        } else if (range === "custom") {
+          if (customFrom) minMs = startOfDay(customFrom).getTime();
+          if (customTo) maxMs = endOfDay(customTo).getTime();
+        }
+        return billsHistory.filter(b => {
+          const ts = new Date(b.finalizedAt || b.closedAt || b.createdAt).getTime();
+          return !isNaN(ts) && ts >= minMs && ts <= maxMs;
+        });
+      }
+
+      function computeEarningsReport(bills) {
+        const byPayment = { Cash: 0, UPI: 0, Card: 0 };
+        const byTableMap = new Map();
+        const byDishMap = new Map();
+        let totalRevenue = 0, totalSub = 0, totalDiscount = 0, totalGst = 0, totalCgst = 0, totalSgst = 0, totalItems = 0;
+
+        for (const b of bills) {
+          const t = b.totals || computeTotalsFor(b);
+          const gt = Number(t.grandTotal || 0);
+          totalRevenue = round2(totalRevenue + gt);
+          totalSub = round2(totalSub + Number(t.subTotal || 0));
+          totalDiscount = round2(totalDiscount + Number(t.discount || 0));
+          totalGst = round2(totalGst + Number(t.gst || 0));
+          totalCgst = round2(totalCgst + Number(t.cgst || 0));
+          totalSgst = round2(totalSgst + Number(t.sgst || 0));
+          totalItems = round2(totalItems + Number(t.itemCount || 0));
+
+          const pm = b.paymentMode || "Cash";
+          byPayment[pm] = round2((byPayment[pm] || 0) + gt);
+
+          const tLabel = b.label || (b.tableNo ? `Table ${b.tableNo}` : "Takeaway");
+          const prevT = byTableMap.get(tLabel) || { label: tLabel, bills: 0, items: 0, earnings: 0 };
+          prevT.bills++;
+          prevT.items = round2(prevT.items + Number(t.itemCount || 0));
+          prevT.earnings = round2(prevT.earnings + gt);
+          byTableMap.set(tLabel, prevT);
+
+          for (const it of (b.items || [])) {
+            const dPrev = byDishMap.get(it.name) || { name: it.name, unit: it.unit || "", qty: 0, revenue: 0 };
+            dPrev.qty = round2(dPrev.qty + Number(it.qty || 0));
+            dPrev.revenue = round2(dPrev.revenue + Number(it.qty || 0) * Number(it.price || 0));
+            byDishMap.set(it.name, dPrev);
+          }
+        }
+
+        const avgBill = bills.length ? round2(totalRevenue / bills.length) : 0;
+        const byTable = [...byTableMap.values()].sort((a, b) => b.earnings - a.earnings);
+        const topDishes = [...byDishMap.values()].sort((a, b) => b.revenue - a.revenue);
+        return {
+          billCount: bills.length, totalRevenue, avgBill, totalSub, totalDiscount,
+          totalGst, totalCgst, totalSgst, totalItems, byPayment, byTable, topDishes, bills
+        };
+      }
+
+      function renderReportsModal() {
+        document.querySelectorAll("#reportRangePills .range-pill").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.range === activeReportRange);
+        });
+        document.getElementById("customDateRow").style.display = activeReportRange === "custom" ? "flex" : "none";
+
+        const fromVal = document.getElementById("repFromDate").value;
+        const toVal = document.getElementById("repToDate").value;
+        const filtered = filterBillsByRange(activeReportRange, fromVal, toVal);
+        const r = computeEarningsReport(filtered);
+
+        document.getElementById("reportKpiGrid").innerHTML = `
+          <div class="kpi-card highlight"><div class="kpi-label">Total Earnings</div><div class="kpi-val">₹${r.totalRevenue}</div><div class="kpi-sub">Subtotal ₹${r.totalSub.toFixed(0)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Final Bills</div><div class="kpi-val">${r.billCount}</div><div class="kpi-sub">${formatQty(r.totalItems)} items sold</div></div>
+          <div class="kpi-card"><div class="kpi-label">Avg Bill Value</div><div class="kpi-val">₹${r.avgBill}</div><div class="kpi-sub">Per invoice</div></div>
+          <div class="kpi-card"><div class="kpi-label">GST Collected</div><div class="kpi-val">₹${r.totalGst.toFixed(2)}</div><div class="kpi-sub">C: ₹${r.totalCgst.toFixed(0)} • S: ₹${r.totalSgst.toFixed(0)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Discounts</div><div class="kpi-val">₹${r.totalDiscount.toFixed(2)}</div><div class="kpi-sub">Total given</div></div>
+          <div class="kpi-card"><div class="kpi-label">Top Payment</div><div class="kpi-val">${Object.entries(r.byPayment).sort((a, b) => b[1] - a[1])[0][0]}</div><div class="kpi-sub">₹${Object.entries(r.byPayment).sort((a, b) => b[1] - a[1])[0][1]}</div></div>
+        `;
+
+        const payTotal = Math.max(1, r.totalRevenue);
+        document.getElementById("reportPayBars").innerHTML = ["Cash", "UPI", "Card"].map(mode => {
+          const val = r.byPayment[mode] || 0;
+          const pct = Math.round((val / payTotal) * 100);
+          const cls = mode === "UPI" ? "upi" : mode === "Card" ? "card" : "";
+          return `
+            <div class="pay-bar-row">
+              <div class="pay-bar-head"><span>${mode}</span><span>₹${val} (${r.totalRevenue > 0 ? pct : 0}%)</span></div>
+              <div class="pay-bar-track"><div class="pay-bar-fill ${cls}" style="width:${r.totalRevenue > 0 ? pct : 0}%;"></div></div>
+            </div>`;
+        }).join("");
+
+        document.getElementById("reportTableBody").innerHTML = r.byTable.length === 0
+          ? `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No bills in this period</td></tr>`
+          : r.byTable.map(row => `<tr><td><strong>${escapeHtml(row.label)}</strong></td><td class="text-center">${row.bills}</td><td class="text-center">${formatQty(row.items)}</td><td class="text-right"><strong>₹${row.earnings}</strong></td></tr>`).join("");
+
+        document.getElementById("reportTopDishesBody").innerHTML = r.topDishes.length === 0
+          ? `<tr><td colspan="3" style="text-align:center; color:var(--muted);">No items sold</td></tr>`
+          : r.topDishes.slice(0, 12).map(d => `<tr><td><strong>${escapeHtml(d.name)}</strong></td><td class="text-center">${formatQty(d.qty)}</td><td class="text-right">₹${d.revenue.toFixed(0)}</td></tr>`).join("");
+
+        document.getElementById("reportBillsBody").innerHTML = r.bills.length === 0
+          ? `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No final bills in this date range</td></tr>`
+          : r.bills.map(b => {
+            const t = b.totals || computeTotalsFor(b);
+            return `<tr>
+              <td><strong>${escapeHtml(b.billCode || formatBillCode(b.billNo))}</strong></td>
+              <td>${formatDateTime(b.finalizedAt || b.closedAt || b.createdAt)}</td>
+              <td>${escapeHtml(b.label || (b.tableNo ? `T${b.tableNo}` : "Parcel"))}</td>
+              <td>${escapeHtml(b.paymentMode || "Cash")}</td>
+              <td class="text-right">₹${Number(t.subTotal || 0).toFixed(0)}</td>
+              <td class="text-right">₹${Number(t.discount || 0).toFixed(0)}</td>
+              <td class="text-right">₹${Number(t.gst || 0).toFixed(0)}</td>
+              <td class="text-right"><strong>₹${t.grandTotal || 0}</strong></td>
+            </tr>`;
+          }).join("");
+      }
+
+      function printThermalReport() {
+        applyPrinterSettings();
+        const fromVal = document.getElementById("repFromDate").value;
+        const toVal = document.getElementById("repToDate").value;
+        const r = computeEarningsReport(filterBillsByRange(activeReportRange, fromVal, toVal));
+        const w = printerSettings.paperWidth === "58mm" ? 32 : 48;
+        const dash = "-".repeat(w);
+        const eq = "=".repeat(w);
+        const rangeTitle = activeReportRange.toUpperCase();
+        const html = `
+          <div style="text-align:center; font-weight:800; font-size:1.15em;">${escapeHtml(hotelProfile.hotelName || "Royal Spice Hotel")}</div>
+          <div style="text-align:center; font-weight:700;">EARNINGS Z-REPORT (${rangeTitle})</div>
+          <div style="text-align:center;">${formatDateTime(new Date().toISOString())}</div>
+          <div>${eq}</div>
+          <div style="display:flex; justify-content:space-between;"><span>Final Bills</span><strong>${r.billCount}</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span>Items Sold</span><strong>${formatQty(r.totalItems)}</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span>Subtotal</span><span>Rs.${r.totalSub.toFixed(2)}</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>Discounts</span><span>-Rs.${r.totalDiscount.toFixed(2)}</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>CGST</span><span>Rs.${r.totalCgst.toFixed(2)}</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>SGST</span><span>Rs.${r.totalSgst.toFixed(2)}</span></div>
+          <div>${eq}</div>
+          <div style="display:flex; justify-content:space-between; font-weight:800; font-size:1.2em;"><span>EARNINGS</span><span>Rs.${r.totalRevenue.toFixed(2)}</span></div>
+          <div>${dash}</div>
+          <div style="font-weight:700;">BY PAYMENT MODE:</div>
+          <div style="display:flex; justify-content:space-between;"><span>Cash</span><span>Rs.${r.byPayment.Cash}</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>UPI</span><span>Rs.${r.byPayment.UPI}</span></div>
+          <div style="display:flex; justify-content:space-between;"><span>Card</span><span>Rs.${r.byPayment.Card}</span></div>
+          <div>${dash}</div>
+          <div style="font-weight:700;">BY TABLE:</div>
+          ${r.byTable.map(row => `<div style="display:flex; justify-content:space-between;"><span>${escapeHtml(row.label)} (${row.bills})</span><span>Rs.${row.earnings}</span></div>`).join("") || "<div>No sales</div>"}
+          <div>${dash}</div>
+          <div style="text-align:center;">End of Report</div>
+          ${"<br/>".repeat(Math.min(8, Math.max(0, parseInt(printerSettings.feedLines, 10) || 0)))}
+        `;
+        document.getElementById("printableReport").innerHTML = html;
+        document.body.classList.add("printing-report");
+        window.print();
+        setTimeout(() => document.body.classList.remove("printing-report"), 400);
+      }
+
+      function exportReportCsv() {
+        const filtered = filterBillsByRange(activeReportRange, document.getElementById("repFromDate").value, document.getElementById("repToDate").value);
+        if (!filtered.length) { showToast("No bills in this range", "warn"); return; }
+        const r = computeEarningsReport(filtered);
+        const headers = ["BillCode", "Date", "Table", "Customer", "Payment", "Items", "Subtotal", "Discount", "CGST", "SGST", "GrandTotal"];
+        const rows = filtered.map(b => {
+          const t = b.totals || computeTotalsFor(b);
+          return [b.billCode || formatBillCode(b.billNo), b.finalizedAt || b.closedAt, b.label || b.tableNo, b.customerName, b.paymentMode, (b.items || []).map(i => `${formatQty(i.qty)}x ${i.name}`).join("; "), t.subTotal, t.discount, t.cgst, t.sgst, t.grandTotal]
+            .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+        });
+        rows.push(["TOTAL", "", "", "", "", `${r.billCount} bills`, r.totalSub, r.totalDiscount, r.totalCgst, r.totalSgst, r.totalRevenue].map(v => `"${v}"`).join(","));
+        const url = URL.createObjectURL(new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `voicebill-earnings-${activeReportRange}-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportReportJson() {
+        const filtered = filterBillsByRange(activeReportRange, document.getElementById("repFromDate").value, document.getElementById("repToDate").value);
+        const r = computeEarningsReport(filtered);
+        downloadJsonObject({
+          reportType: "earnings",
+          range: activeReportRange,
+          generatedAt: new Date().toISOString(),
+          hotelName: hotelProfile.hotelName,
+          gstin: hotelProfile.gstin,
+          summary: { billCount: r.billCount, totalRevenue: r.totalRevenue, avgBill: r.avgBill, totalSub: r.totalSub, totalDiscount: r.totalDiscount, totalGst: r.totalGst, totalCgst: r.totalCgst, totalSgst: r.totalSgst, totalItems: r.totalItems, byPayment: r.byPayment },
+          byTable: r.byTable,
+          topDishes: r.topDishes,
+          bills: r.bills
+        }, `voicebill-report-${activeReportRange}-${new Date().toISOString().slice(0, 10)}.json`);
       }
 
       // =========================================================================
@@ -4392,7 +5535,7 @@
         const status = getTableStatus(state);
         const locked = status === "final";
 
-        document.getElementById("billNoBadge").textContent = `#${state.billNo}`;
+        document.getElementById("billNoBadge").textContent = formatBillCode(state.billNo);
         document.getElementById("billDate").textContent = formatDateTime(state.finalizedAt || state.createdAt);
 
         const badgeEl = document.getElementById("tableStatusBadge");
@@ -4738,7 +5881,12 @@
         if (dBtn) deleteItemRow(Number(dBtn.dataset.delIdx));
       });
 
-      document.getElementById("hotelNameInput").addEventListener("input", e => { settings.hotelName = e.target.value; saveAll(); });
+      document.getElementById("hotelNameInput").addEventListener("input", e => {
+        hotelProfile.hotelName = e.target.value;
+        settings.hotelName = e.target.value;
+        applyHotelProfileToUI();
+        saveAll();
+      });
       document.getElementById("langSelect").addEventListener("change", e => {
         settings.lang = e.target.value;
         saveAll();
@@ -4883,13 +6031,332 @@
         billsHistory = []; saveAll(); renderHistoryList(); updateHistoryBadge(); showToast("History cleared");
       });
 
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open"));
+      // Auth, Hotel Profile & Master JSON event listeners
+      document.getElementById("authTabLogin").addEventListener("click", () => setAuthMode("login"));
+      document.getElementById("authTabSignup").addEventListener("click", () => setAuthMode("signup"));
+
+      document.getElementById("authForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const email = document.getElementById("authEmail").value.trim().toLowerCase();
+        const password = document.getElementById("authPassword").value;
+        if (!email || password.length < 4) {
+          showAuthError("Please enter your email/username and a password (min 4 characters).");
+          return;
+        }
+
+        if (authMode === "signup") {
+          const ownerName = document.getElementById("authOwnerName").value.trim();
+          const phone = document.getElementById("authPhone").value.trim();
+          if (!ownerName) {
+            showAuthError("Please enter the owner / cashier name.");
+            return;
+          }
+          const pwHash = await hashPassword(password);
+          userAccount = {
+            ownerName,
+            email,
+            phone,
+            passwordHash: pwHash,
+            createdAt: new Date().toISOString(),
+            profileCompleted: false
+          };
+          if (!hotelProfile.phone && phone) hotelProfile.phone = phone;
+          authSession = { loggedIn: true, email, loggedInAt: new Date().toISOString() };
+          failedLoginAttempts = 0;
+          loginLockedUntil = 0;
+          saveAll();
+          persistJsonDatabase(false);
+          resetIdleTimer();
+          document.getElementById("authOverlay").classList.remove("open");
+          document.getElementById("authPassword").value = "";
+          applyHotelProfileToUI();
+          openProfileModal(true);
+          showToast("Account created! Complete your hotel info.", "success");
+        } else {
+          if (Date.now() < loginLockedUntil) {
+            const waitSec = Math.ceil((loginLockedUntil - Date.now()) / 1000);
+            showAuthError(`Too many failed attempts. Please wait ${waitSec}s and try again.`);
+            return;
+          }
+          if (!userAccount) {
+            showAuthError("No account found on this device yet. Switch to Create Account.");
+            return;
+          }
+          const match = userAccount.email.toLowerCase() === email && await verifyPassword(password, userAccount.passwordHash);
+          if (!match) {
+            failedLoginAttempts++;
+            if (failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
+              loginLockedUntil = Date.now() + LOGIN_LOCKOUT_MS;
+              failedLoginAttempts = 0;
+              showAuthError("Too many failed attempts. Login locked for 30 seconds.");
+            } else {
+              showAuthError(`Invalid email/username or password (${MAX_LOGIN_ATTEMPTS - failedLoginAttempts} attempts left).`);
+            }
+            return;
+          }
+          // Upgrade legacy hash transparently to salted PBKDF2 on successful login
+          if (!String(userAccount.passwordHash).startsWith("pbkdf2$")) {
+            userAccount.passwordHash = await hashPassword(password);
+          }
+          failedLoginAttempts = 0;
+          loginLockedUntil = 0;
+          authSession = { loggedIn: true, email, loggedInAt: new Date().toISOString() };
+          saveAll();
+          resetIdleTimer();
+          document.getElementById("authOverlay").classList.remove("open");
+          document.getElementById("authPassword").value = "";
+          applyHotelProfileToUI();
+          if (!userAccount.profileCompleted) openProfileModal(true);
+          showToast(`Welcome back, ${userAccount.ownerName || "Owner"}!`, "success");
+        }
       });
 
+      document.getElementById("profileBtn").addEventListener("click", () => openProfileModal(false));
+      document.getElementById("logoutBtn").addEventListener("click", doLogout);
+      document.getElementById("profileLogoutBtn").addEventListener("click", doLogout);
+
+      document.getElementById("profileForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const ownerName = document.getElementById("profOwnerName").value.trim();
+        const hotelName = document.getElementById("profHotelName").value.trim();
+        if (!ownerName || !hotelName) {
+          showToast("Owner name and Hotel name are required", "warn");
+          return;
+        }
+        if (userAccount) {
+          userAccount.ownerName = ownerName;
+          const newEmail = document.getElementById("profEmail").value.trim().toLowerCase();
+          if (newEmail) userAccount.email = newEmail;
+          userAccount.phone = document.getElementById("profPhone").value.trim();
+          const newPw = document.getElementById("profNewPassword").value;
+          if (newPw && newPw.length >= 4) {
+            userAccount.passwordHash = await hashPassword(newPw);
+          }
+          userAccount.profileCompleted = true;
+          if (authSession) authSession.email = userAccount.email;
+        }
+        hotelProfile = {
+          hotelName,
+          tagline: document.getElementById("profTagline").value.trim(),
+          address: document.getElementById("profAddress").value.trim(),
+          city: document.getElementById("profCity").value.trim(),
+          phone: document.getElementById("profPhone").value.trim(),
+          gstin: document.getElementById("profGstin").value.trim().toUpperCase(),
+          fssai: document.getElementById("profFssai").value.trim(),
+          defaultGstPercent: Math.min(28, Math.max(0, parseFloat(document.getElementById("profGstPct").value) || 0)),
+          billPrefix: document.getElementById("profBillPrefix").value,
+          footerMessage: document.getElementById("profFooter").value.trim() || "Thank you for dining with us!",
+          autoDownloadJson: document.getElementById("profAutoJson").checked,
+          updatedAt: new Date().toISOString()
+        };
+        settings.hotelName = hotelName;
+        saveAll();
+        applyHotelProfileToUI();
+        persistJsonDatabase(false);
+        renderAll();
+        closeModal("profileModal");
+        showToast("Hotel profile saved!", "success");
+      });
+
+      const openJsonViewer = () => {
+        const db = persistJsonDatabase(false);
+        document.getElementById("jsonPre").textContent = JSON.stringify(db, null, 2);
+        document.getElementById("jsonMetaInfo").textContent = `${db.summary.totalFinalBills} final bills • Total ₹${db.summary.totalRevenue} • Updated ${formatTime(db.savedAt)}`;
+        openModal("jsonModal");
+      };
+      document.getElementById("viewJsonBtn").addEventListener("click", openJsonViewer);
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        persistJsonDatabase(true);
+        showToast("Downloaded JSON backup", "success");
+      });
+      document.getElementById("downloadJsonModalBtn").addEventListener("click", () => {
+        persistJsonDatabase(true);
+        showToast("Downloaded JSON backup", "success");
+      });
+      document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+        const txt = document.getElementById("jsonPre").textContent;
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("Copied JSON to clipboard!", "success");
+        } catch {
+          showToast("Select and copy from the box", "warn");
+        }
+      });
+
+      document.getElementById("importJsonBtn").addEventListener("click", () => {
+        document.getElementById("importJsonInput").click();
+      });
+      document.getElementById("importJsonInput").addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.size > MAX_IMPORT_BYTES) {
+          showToast("JSON file too large (max 5 MB)", "error");
+          e.target.value = "";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = safeJsonParse(String(reader.result || "{}"));
+            if (!data || typeof data !== "object") throw new Error("Bad structure");
+            if (data.hotelProfile && typeof data.hotelProfile === "object") {
+              const hp = data.hotelProfile;
+              hotelProfile = Object.assign({}, DEFAULT_HOTEL_PROFILE, {
+                hotelName: String(hp.hotelName || "Royal Spice Hotel").slice(0, 80),
+                tagline: String(hp.tagline || "").slice(0, 120),
+                address: String(hp.address || "").slice(0, 160),
+                city: String(hp.city || "").slice(0, 80),
+                phone: String(hp.phone || "").slice(0, 30),
+                gstin: String(hp.gstin || "").slice(0, 20),
+                fssai: String(hp.fssai || "").slice(0, 24),
+                defaultGstPercent: Math.min(28, Math.max(0, Number(hp.defaultGstPercent ?? 5) || 0)),
+                billPrefix: String(hp.billPrefix ?? "INV-").slice(0, 10),
+                footerMessage: String(hp.footerMessage || "Thank you for dining with us!").slice(0, 120),
+                autoDownloadJson: Boolean(hp.autoDownloadJson),
+                updatedAt: new Date().toISOString()
+              });
+            }
+            if (Array.isArray(data.menu) && data.menu.length) {
+              menuDatabase = data.menu
+                .filter(i => i && typeof i.name === "string" && Number(i.price) > 0)
+                .map((i, idx) => ({
+                  id: Number(i.id) || (idx + 1),
+                  name: i.name.slice(0, 60),
+                  category: String(i.category || "Menu").slice(0, 40),
+                  unit: String(i.unit || "plate").slice(0, 20),
+                  price: round2(Number(i.price)),
+                  aliases: Array.isArray(i.aliases) ? i.aliases.map(a => String(a).slice(0, 40)).slice(0, 15) : []
+                }));
+            }
+            if (Array.isArray(data.finalBills)) {
+              billsHistory = data.finalBills.filter(b => b && typeof b === "object" && Array.isArray(b.items));
+            }
+            if (data.activeTables && typeof data.activeTables === "object") {
+              tables = data.activeTables;
+              ["1", "2", "3", "4", "5", "6", "7", "8", "takeaway"].forEach(id => ensureTableObj(id));
+              if (!tables[activeTableKey]) activeTableKey = "table-1";
+              state = tables[activeTableKey];
+            }
+            saveAll();
+            applyHotelProfileToUI();
+            persistJsonDatabase(false);
+            syncMetaInputs();
+            renderAll();
+            renderHistoryList();
+            showToast(`Safely imported ${billsHistory.length} bills from JSON!`, "success");
+          } catch {
+            showToast("Invalid or corrupted JSON backup file", "error");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // ================= CLIENT-SIDE DETERRENTS & IDLE AUTO-LOCK =================
+      // Block right-click outside form inputs (keeps copy/paste working inside inputs)
+      document.addEventListener("contextmenu", e => {
+        if (e.target && e.target.closest && e.target.closest("input, textarea, select, pre.json-pre")) return;
+        e.preventDefault();
+      });
+
+      // Block common Inspect Element / DevTools / View Source shortcuts
+      document.addEventListener("keydown", e => {
+        const key = String(e.key || "").toLowerCase();
+        const isDevShortcut =
+          e.key === "F12" ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(key)) ||
+          ((e.ctrlKey || e.metaKey) && key === "u") ||
+          (e.metaKey && e.altKey && ["i", "j", "c"].includes(key));
+        if (isDevShortcut) {
+          e.preventDefault();
+          e.stopPropagation();
+          showToast("Protected POS view", "warn");
+          return false;
+        }
+        if (e.key === "Escape") {
+          if (userAccount && !userAccount.profileCompleted && document.getElementById("profileModal").classList.contains("open")) return;
+          document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open"));
+        }
+      });
+
+      // Reset inactivity auto-lock timer on user activity
+      ["click", "keydown", "touchstart"].forEach(ev => {
+        document.addEventListener(ev, resetIdleTimer, { passive: true });
+      });
+
+      // Self-XSS console warning
+      try {
+        console.log("%cSTOP!", "color:#ef4444;font-size:28px;font-weight:900;");
+        console.log("%cThis is a protected VoiceBill POS browser console. Do not paste unknown code here.", "color:#0f172a;font-size:13px;");
+      } catch {}
+
+      // Printer Settings & Earnings Reports event listeners
+      document.getElementById("printerBtn").addEventListener("click", openPrinterModal);
+      document.getElementById("printerForm").addEventListener("submit", e => {
+        e.preventDefault();
+        printerSettings = {
+          paperWidth: document.getElementById("prtPaperWidth").value === "58mm" ? "58mm" : "80mm",
+          fontSize: document.getElementById("prtFontSize").value || "11",
+          copies: Math.min(3, Math.max(1, parseInt(document.getElementById("prtCopies").value, 10) || 1)),
+          feedLines: Math.min(8, Math.max(0, parseInt(document.getElementById("prtFeedLines").value, 10) || 0)),
+          align: document.getElementById("prtAlign").value === "left" ? "left" : "center",
+          upiId: document.getElementById("prtUpiId").value.trim(),
+          autoPrintFinal: document.getElementById("prtAutoPrintFinal").checked,
+          showGstin: document.getElementById("prtShowGstin").checked,
+          showAddress: document.getElementById("prtShowAddress").checked,
+          showCustomer: document.getElementById("prtShowCustomer").checked,
+          showRate: document.getElementById("prtShowRate").checked,
+          showPayment: document.getElementById("prtShowPayment").checked
+        };
+        settings.autoPrint = printerSettings.autoPrintFinal;
+        saveAll();
+        applyPrinterSettings();
+        closeModal("printerModal");
+        showToast(`Saved ${printerSettings.paperWidth} thermal printer settings`, "success");
+      });
+
+      document.getElementById("testPrintBtn").addEventListener("click", triggerTestThermalPrint);
+
+      document.getElementById("copyEscPosBtn").addEventListener("click", async () => {
+        const txt = buildEscPosText(state.items.length ? state : (billsHistory[0] || state));
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("Copied thermal receipt text!", "success");
+        } catch {
+          showToast("Clipboard unavailable", "warn");
+        }
+      });
+
+      document.getElementById("rawBtBtn").addEventListener("click", () => {
+        const billObj = state.items.length ? state : billsHistory[0];
+        if (!billObj) { showToast("No bill to print yet", "warn"); return; }
+        const txt = buildEscPosText(billObj);
+        const rawUrl = "rawbt:" + encodeURIComponent(txt);
+        window.location.href = rawUrl;
+      });
+
+      document.getElementById("reportsBtn").addEventListener("click", () => {
+        renderReportsModal();
+        openModal("reportsModal");
+      });
+      document.getElementById("reportRangePills").addEventListener("click", e => {
+        const pill = e.target.closest("[data-range]");
+        if (!pill) return;
+        activeReportRange = pill.dataset.range;
+        renderReportsModal();
+      });
+      document.getElementById("applyCustomDateBtn").addEventListener("click", renderReportsModal);
+      document.getElementById("printReportBtn").addEventListener("click", printThermalReport);
+      document.getElementById("exportReportCsvBtn").addEventListener("click", exportReportCsv);
+      document.getElementById("exportReportJsonBtn").addEventListener("click", exportReportJson);
+
       // Init
+      applyHotelProfileToUI();
+      applyPrinterSettings();
       syncMetaInputs();
       renderAll();
+      checkAuthOnStartup();
+      resetIdleTimer();
       setupRecognition();
     })();
   </script>

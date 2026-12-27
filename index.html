@@ -3765,6 +3765,120 @@
       const MIC_GRANTED_KEY = "voicebill_mic_granted_v1";
       let pendingConfirmation = null; // { tableKey, tableLabel, mode, qty, rawPhrase, options: [{ item, score }] }
 
+      // Cache available browser TTS voices & pick the most natural voice for mr-IN / hi-IN / en-IN
+      let cachedTtsVoices = [];
+      function refreshTtsVoices() {
+        try {
+          if ("speechSynthesis" in window && typeof window.speechSynthesis.getVoices === "function") {
+            const list = window.speechSynthesis.getVoices();
+            if (Array.isArray(list) && list.length) cachedTtsVoices = list;
+          }
+        } catch {}
+      }
+      if ("speechSynthesis" in window) {
+        refreshTtsVoices();
+        try {
+          window.speechSynthesis.addEventListener?.("voiceschanged", refreshTtsVoices);
+        } catch {}
+      }
+
+      function pickBestTtsVoice(targetLang) {
+        refreshTtsVoices();
+        if (!cachedTtsVoices.length) return null;
+        const langLower = String(targetLang || "en-IN").toLowerCase();
+        const preferNames = langLower.startsWith("mr")
+          ? ["google", "aarohi", "manohar", "marathi", "natural", "neural"]
+          : langLower.startsWith("hi")
+            ? ["google", "swara", "madhur", "lekha", "hindi", "natural", "neural"]
+            : ["google", "neerja", "prabhat", "veena", "rishi", "natural", "neural"];
+
+        const findBestIn = (pred) => {
+          const matches = cachedTtsVoices.filter(pred);
+          if (!matches.length) return null;
+          matches.sort((a, b) => {
+            const an = String(a.name || "").toLowerCase();
+            const bn = String(b.name || "").toLowerCase();
+            const aScore = preferNames.findIndex(p => an.includes(p));
+            const bScore = preferNames.findIndex(p => bn.includes(p));
+            const aRank = aScore === -1 ? 99 : aScore;
+            const bRank = bScore === -1 ? 99 : bScore;
+            if (aRank !== bRank) return aRank - bRank;
+            return (b.localService ? 1 : 0) - (a.localService ? 1 : 0);
+          });
+          return matches[0];
+        };
+
+        // Exact locale -> base language -> Devanagari-friendly Hindi fallback for Marathi -> en-IN
+        const exact = findBestIn(v => String(v.lang || "").toLowerCase() === langLower);
+        if (exact) return exact;
+        const base = langLower.split("-")[0];
+        const sameBase = findBestIn(v => String(v.lang || "").toLowerCase().startsWith(base));
+        if (sameBase) return sameBase;
+        if (base === "mr") {
+          const hiFallback = findBestIn(v => String(v.lang || "").toLowerCase().startsWith("hi"));
+          if (hiFallback) return hiFallback;
+        }
+        return findBestIn(v => String(v.lang || "").toLowerCase().startsWith("en-in")) ||
+          findBestIn(v => String(v.lang || "").toLowerCase().startsWith("en")) || null;
+      }
+
+      // Clean emojis/symbols & localize common POS reply phrases so Marathi/Hindi TTS sounds natural
+      function prepareSpeechText(raw, targetLang) {
+        let s = String(raw || "")
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+          .replace(/•/g, ", ")
+          .replace(/₹\s*(\d+(?:\.\d+)?)/g, targetLang === "en-IN" ? "rupees $1" : "$1 रुपये")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (targetLang === "mr-IN") {
+          s = s
+            .replace(/\bAdded\b/gi, "जोडले")
+            .replace(/\bRemoved\b/gi, "काढले")
+            .replace(/\bUpdated\b/gi, "बदलले")
+            .replace(/\bFreed\b/gi, "रिकामे झाले")
+            .replace(/\bClosed\b/gi, "बंद केले")
+            .replace(/\bNo tables are vacant right now\b/gi, "सध्या एकही टेबल रिकामा नाही")
+            .replace(/\btables? (?:is|are) vacant\b/gi, "टेबल रिकामे आहेत")
+            .replace(/\bis now vacant and ready\b/gi, "आता रिकामा आणि तयार आहे")
+            .replace(/\bis now vacant\b/gi, "आता रिकामा आहे")
+            .replace(/\bThere are no pending bills right now\b/gi, "सध्या एकही पेंडिंग बिल नाही")
+            .replace(/\bpending bills?\b/gi, "पेंडिंग बिल")
+            .replace(/\bfinal locked bills?\b/gi, "फायनल लॉक बिल")
+            .replace(/\bPending total\b/gi, "एकूण पेंडिंग")
+            .replace(/\bTotal is\b/gi, "एकूण")
+            .replace(/\bTotal\b/gi, "एकूण")
+            .replace(/\bTable\b/gi, "टेबल")
+            .replace(/\bitems?\b/gi, "आयटम")
+            .replace(/\bMenu has\b/gi, "मेनूमध्ये")
+            .replace(/\bavailable dishes in\b/gi, "पदार्थ आहेत,")
+            .replace(/\bcategories\b/gi, "प्रकार");
+        } else if (targetLang === "hi-IN") {
+          s = s
+            .replace(/\bAdded\b/gi, "जोड़ा")
+            .replace(/\bRemoved\b/gi, "हटाया")
+            .replace(/\bUpdated\b/gi, "अपडेट किया")
+            .replace(/\bFreed\b/gi, "खाली हो गया")
+            .replace(/\bClosed\b/gi, "बंद किया")
+            .replace(/\bNo tables are vacant right now\b/gi, "अभी कोई टेबल खाली नहीं है")
+            .replace(/\btables? (?:is|are) vacant\b/gi, "टेबल खाली हैं")
+            .replace(/\bis now vacant and ready\b/gi, "अब खाली और तैयार है")
+            .replace(/\bis now vacant\b/gi, "अब खाली है")
+            .replace(/\bThere are no pending bills right now\b/gi, "अभी कोई पेंडिंग बिल नहीं है")
+            .replace(/\bpending bills?\b/gi, "पेंडिंग बिल")
+            .replace(/\bfinal locked bills?\b/gi, "फाइनल लॉक बिल")
+            .replace(/\bPending total\b/gi, "कुल पेंडिंग")
+            .replace(/\bTotal is\b/gi, "कुल")
+            .replace(/\bTotal\b/gi, "कुल")
+            .replace(/\bTable\b/gi, "टेबल")
+            .replace(/\bitems?\b/gi, "आइटम")
+            .replace(/\bMenu has\b/gi, "मेनू में")
+            .replace(/\bavailable dishes in\b/gi, "डिश हैं,")
+            .replace(/\bcategories\b/gi, "श्रेणी");
+        }
+        return s.replace(/\s+/g, " ").trim();
+      }
+
       // Critical: NEVER let microphone hear TTS speaking back!
       // On iOS Safari, delay speak() ONLY right after stopping the mic so AVAudioSession switches cleanly;
       // on direct taps (like clicking a table), speak synchronously so the user gesture token is preserved!
@@ -3790,9 +3904,19 @@
               isSpeaking = true;
               updateMicUI();
 
-              const u = new SpeechSynthesisUtterance(text);
-              u.lang = settings.lang === "mr-IN" ? "mr-IN" : settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
-              u.rate = 1.06;
+              const targetLang = settings.lang === "mr-IN" ? "mr-IN" : settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
+              const spokenText = prepareSpeechText(text, targetLang);
+              const u = new SpeechSynthesisUtterance(spokenText);
+              const chosenVoice = pickBestTtsVoice(targetLang);
+              if (chosenVoice) {
+                u.voice = chosenVoice;
+                u.lang = chosenVoice.lang || targetLang;
+              } else {
+                u.lang = targetLang;
+              }
+              // Slightly slower rate makes Marathi & Hindi speech much clearer and more natural
+              u.rate = targetLang === "en-IN" ? 1.03 : 0.94;
+              u.pitch = 1.0;
 
               const finishSpeak = () => {
                 isSpeaking = false;
@@ -3808,7 +3932,7 @@
               u.onend = finishSpeak;
               u.onerror = finishSpeak;
               synth.speak(u);
-              setTimeout(() => { if (isSpeaking) finishSpeak(); }, Math.min(7000, Math.max(2200, text.length * 85)));
+              setTimeout(() => { if (isSpeaking) finishSpeak(); }, Math.min(7000, Math.max(2200, spokenText.length * 95)));
             } catch {
               isSpeaking = false;
               updateMicUI();

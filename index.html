@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="icon.svg" />
   <title>VoiceBill POS — Voice Chatbot Billing</title>
   <style id="dynamicPrintStyle"></style>
+  <style id="pdfPageOverride"></style>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -66,7 +67,7 @@
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 20px;
+      padding: 7px 18px;
     }
 
     .topbar-inner {
@@ -75,16 +76,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
-    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
 
     .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
       background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
       color: #fff;
       display: grid;
@@ -92,6 +93,80 @@
       font-size: 1.15rem;
       box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
       flex-shrink: 0;
+      overflow: hidden;
+    }
+    .brand-logo.has-img {
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      padding: 0;
+    }
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .logo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 11px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      flex-wrap: wrap;
+    }
+    .logo-preview-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .logo-preview-box.has-img { background: #fff; border-color: var(--border-strong); }
+    .logo-preview-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .logo-upload-actions { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+    .logo-upload-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .logo-file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .logo-file-label:hover { background: var(--bg); }
+    .accounts-json-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+    .accounts-json-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #fff;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
     }
 
     .brand-text { display: flex; flex-direction: column; }
@@ -974,7 +1049,7 @@
       }
 
       .topbar {
-        padding: 9px 14px;
+        padding: 6px 12px;
         background: #0f172a;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
@@ -987,20 +1062,40 @@
         border-bottom-color: var(--border);
       }
 
-      .hotel-name-input { color: #fff; width: 170px; font-size: 0.96rem; }
+      .topbar-inner { gap: 8px; }
+      body.mob-view-voice .topbar-inner { flex-wrap: nowrap; }
+      .brand { flex: 1; min-width: 0; gap: 8px; }
+      .brand-logo { width: 32px; height: 32px; border-radius: 9px; font-size: 1rem; }
+      .brand-text { min-width: 0; flex: 1; }
+
+      .hotel-name-input {
+        color: #fff;
+        width: 100%;
+        min-width: 0;
+        font-size: 0.9rem;
+        padding: 1px 2px;
+        text-overflow: ellipsis;
+      }
       body.mob-view-cart .hotel-name-input,
       body.mob-view-tables .hotel-name-input,
       body.mob-view-chat .hotel-name-input,
       body.mob-view-menu .hotel-name-input { color: var(--text); }
 
-      .brand-sub { color: rgba(255, 255, 255, 0.65); }
+      .brand-sub {
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 0.66rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       body.mob-view-cart .brand-sub,
       body.mob-view-tables .brand-sub,
       body.mob-view-chat .brand-sub,
       body.mob-view-menu .brand-sub { color: var(--muted); }
 
-      /* Hide desktop toolbar clutter on Voice home screen */
-      .topbar-controls { gap: 6px; }
+      /* Keep Voice & Profile compact on the right side */
+      .topbar-controls { gap: 5px; justify-content: flex-end; margin-left: auto; }
+      body.mob-view-voice .topbar-controls { flex-wrap: nowrap; flex-shrink: 0; }
       #langSelect, #helpBtn, #menuMgrBtn, #historyBtn, #logoutBtn, #printerBtn, #reportsBtn { display: none; }
       body.mob-view-cart #menuMgrBtn,
       body.mob-view-menu #menuMgrBtn,
@@ -1008,9 +1103,24 @@
       body.mob-view-tables #reportsBtn,
       body.mob-view-tables #profileBtn,
       body.mob-view-cart #printerBtn,
-      body.mob-view-cart #historyBtn { display: inline-flex; padding: 6px 8px; font-size: 0.74rem; }
-      #profileBtn { padding: 6px 8px; font-size: 0.74rem; }
-      #ttsToggleBtn { padding: 6px 9px; font-size: 0.75rem; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #fff; }
+      body.mob-view-cart #historyBtn { display: inline-flex; padding: 5px 8px; font-size: 0.72rem; white-space: nowrap; }
+      #profileBtn {
+        padding: 5px 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.22);
+        color: #fff;
+      }
+      body.mob-view-cart #profileBtn,
+      body.mob-view-tables #profileBtn,
+      body.mob-view-chat #profileBtn,
+      body.mob-view-menu #profileBtn {
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-secondary);
+      }
+      #ttsToggleBtn { padding: 5px 8px; font-size: 0.72rem; white-space: nowrap; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #fff; }
       #ttsToggleBtn.active { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #a7f3d0; }
       body.mob-view-cart #ttsToggleBtn,
       body.mob-view-tables #ttsToggleBtn,
@@ -1350,24 +1460,151 @@
     table.report-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     table.report-table tr:last-child td { border-bottom: none; }
 
-    /* Thermal Z-Report (hidden on screen, printed when body.printing-report is set) */
-    #printableReport { display: none; }
+    /* Thermal Z-Report & A4 PDF Report (hidden on screen) */
+    #printableReport, #printablePdfReport { display: none; }
     @media print {
-      body.printing-report #billColumn { display: none !important; }
-      body.printing-report #printableReport {
-        display: block !important;
-        font-family: 'Courier New', monospace !important;
-        color: #000 !important;
-        padding: 6px 8px !important;
-      }
-      body.printing-test #billColumn { display: none !important; }
+      body.printing-report #billColumn,
+      body.printing-test #billColumn,
+      body.printing-pdf #billColumn,
+      body.printing-pdf #printableReport { display: none !important; }
+      body.printing-report #printableReport,
       body.printing-test #printableReport {
         display: block !important;
         font-family: 'Courier New', monospace !important;
         color: #000 !important;
         padding: 6px 8px !important;
       }
+      body.printing-pdf #printablePdfReport {
+        display: block !important;
+        width: 100% !important;
+        font-family: 'Segoe UI', Arial, sans-serif !important;
+        color: #0f172a !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
     }
+
+    /* ================= THERMAL BILL PRINTING PREVIEW MODAL ================= */
+    .tp-overlay {
+      position: fixed; inset: 0; z-index: 250;
+      background: #f1f5f9;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+      padding: 16px 14px 40px;
+      gap: 16px;
+    }
+    .tp-overlay.open { display: flex; }
+    .tp-panel {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tp-head strong { font-size: 1rem; color: var(--text); display: flex; align-items: center; gap: 7px; }
+    .tp-status {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .tp-status.ok { background: #d1fae5; color: #047857; }
+    .tp-status.busy { background: #dbeafe; color: #1d4ed8; }
+    .tp-status.err { background: #fee2e2; color: #b91c1c; }
+    .tp-bt-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-size: 0.96rem;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tp-bt-btn:active { transform: scale(0.98); }
+    .tp-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tp-print-btn {
+      padding: 12px;
+      border-radius: 11px;
+      border: none;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+    .tp-close-btn {
+      padding: 12px;
+      border-radius: 11px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #dc2626;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+    .tp-paper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .tp-size-pills { display: inline-flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 9px; }
+    .tp-size-pill {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .tp-size-pill.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .tp-helper { font-size: 0.73rem; color: var(--muted); text-align: center; line-height: 1.35; }
+    .tp-helper-btns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .tp-paper-card {
+      width: 300px;
+      max-width: 92vw;
+      background: #fff;
+      color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      padding: 18px 14px 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.45;
+      transition: width 0.2s;
+    }
+    .tp-paper-card.w80 { width: 370px; font-size: 12.5px; }
+    .tp-paper-head { text-align: center; margin-bottom: 8px; }
+    .tp-paper-head .tp-hotel { font-size: 15px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+    .tp-paper-head small { display: block; color: #334155; font-size: 11px; }
+    .tp-dash { border-top: 1px dashed #334155; margin: 7px 0; }
+    .tp-row { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; }
+    .tp-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin: 4px 0; }
+    .tp-table th { text-align: left; border-bottom: 1px dashed #334155; padding: 3px 0; font-weight: 800; }
+    .tp-table td { padding: 3px 0; }
+    .tp-total-row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; padding: 3px 0; }
+    .tp-foot { text-align: center; color: #475569; font-size: 11px; margin-top: 8px; }
 
     /* ================= JSON VIEWER ================= */
     .json-pre {
@@ -1427,6 +1664,158 @@
       background: var(--surface-soft);
     }
     .modal-list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .mgr-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .mgr-tab-btn {
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .mgr-tab-btn.active {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+    }
+    .mgr-form-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mgr-form-box.editing {
+      border-color: var(--indigo);
+      background: #f5f3ff;
+    }
+    .mgr-form-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .mgr-edit-pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #ede9fe;
+      color: var(--indigo);
+    }
+    .mgr-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mgr-toolbar input, .mgr-toolbar select {
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      background: #fff;
+    }
+    .mgr-toolbar input { flex: 1; min-width: 140px; }
+    .mgr-cat-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #eef2ff;
+      color: #3730a3;
+      margin-left: 4px;
+    }
+    .mgr-off-pill {
+      display: inline-block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: #fee2e2;
+      color: #991b1b;
+      margin-left: 4px;
+    }
+    .mgr-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .mgr-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .mgr-icon-btn:hover { background: var(--surface-soft); }
+    .mgr-icon-btn.edit:hover { border-color: var(--indigo); color: var(--indigo); background: #eef2ff; }
+    .mgr-icon-btn.del:hover { border-color: var(--danger); color: var(--danger); background: #fee2e2; }
+    .mgr-icon-btn.off { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .mgr-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .modal-list-item.unavailable { opacity: 0.68; background: #fff5f5; border-color: #fecaca; }
+    .cat-del-panel {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1px solid #fecaca;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.78rem;
+    }
+    .cat-del-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .cat-del-actions select {
+      flex: 1;
+      min-width: 130px;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 0.78rem;
+    }
+    .form-check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .form-check-inline input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
     .history-card { display: flex; flex-direction: column; gap: 5px; }
     .history-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
     .history-items { font-size: 0.81rem; color: var(--text-secondary); }
@@ -1494,7 +1883,7 @@
   <header class="topbar no-print">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-logo">🤖</div>
+        <div id="headerBrandLogo" class="brand-logo" aria-label="Hotel Logo">🤖</div>
         <div class="brand-text">
           <input id="hotelNameInput" class="hotel-name-input" type="text" value="Royal Spice Hotel" aria-label="Hotel name" />
           <div class="brand-sub">
@@ -1806,6 +2195,8 @@
 
     <!-- HIDDEN THERMAL Z-REPORT / TEST PRINT CONTAINER -->
     <div id="printableReport"></div>
+    <!-- HIDDEN A4 PDF EARNINGS REPORT CONTAINER -->
+    <div id="printablePdfReport"></div>
 
   </main>
 
@@ -1894,50 +2285,97 @@
     </div>
   </div>
 
-  <!-- MANAGE MENU MODAL -->
-  <div id="menuModal" class="overlay no-print" role="dialog" aria-modal="true">
-    <div class="modal">
+  <!-- MANAGE MENU & CATEGORIES MODAL -->
+  <div id="menuModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
+    <div class="modal" style="max-width:680px;">
       <div class="modal-header">
-        <h3>🍽️ Manage Menu</h3>
+        <h3 id="menuModalTitle">🍽️ Manage Menu &amp; Categories</h3>
         <button class="close-btn" type="button" data-close="menuModal">✕</button>
       </div>
       <div class="modal-body">
-        <form id="addMenuItemForm" class="form-grid">
-          <div class="form-field">
-            <label>Dish Name *</label>
-            <input id="newDishName" type="text" placeholder="e.g. Veg Pulao" required />
+        <div class="mgr-tabs" role="tablist">
+          <button type="button" class="mgr-tab-btn active" id="mgrTabItemsBtn" data-mgr-tab="items" role="tab" aria-selected="true">🍽️ Menu Items (<span id="mgrItemsCount">0</span>)</button>
+          <button type="button" class="mgr-tab-btn" id="mgrTabCatsBtn" data-mgr-tab="categories" role="tab" aria-selected="false">🗂️ Categories (<span id="mgrCatsCount">0</span>)</button>
+        </div>
+
+        <!-- TAB 1: MENU ITEMS -->
+        <div id="mgrPaneItems" style="display:flex; flex-direction:column; gap:12px;">
+          <form id="addMenuItemForm" class="mgr-form-box">
+            <div class="mgr-form-head">
+              <span id="dishFormTitle">➕ Add New Dish</span>
+              <span id="dishEditBadge" class="mgr-edit-pill" style="display:none;">Editing</span>
+            </div>
+            <input id="editDishId" type="hidden" value="" />
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="newDishName">Dish Name *</label>
+                <input id="newDishName" type="text" maxlength="60" placeholder="e.g. Veg Pulao" required />
+              </div>
+              <div class="form-field">
+                <label for="newDishCategory">Category *</label>
+                <select id="newDishCategory" required></select>
+              </div>
+              <div class="form-field">
+                <label for="newDishPrice">Price (₹) *</label>
+                <input id="newDishPrice" type="number" min="0.5" step="0.5" placeholder="180" required />
+              </div>
+              <div class="form-field">
+                <label for="newDishUnit">Unit</label>
+                <input id="newDishUnit" type="text" maxlength="20" value="plate" list="unitSuggestions" placeholder="plate / qt / pc" />
+                <datalist id="unitSuggestions">
+                  <option value="plate"></option>
+                  <option value="qt"></option>
+                  <option value="half"></option>
+                  <option value="full"></option>
+                  <option value="pc"></option>
+                  <option value="bowl"></option>
+                  <option value="glass"></option>
+                  <option value="cup"></option>
+                  <option value="bottle"></option>
+                </datalist>
+              </div>
+              <div class="form-field full">
+                <label for="newDishAliases">Voice Aliases (comma separated)</label>
+                <input id="newDishAliases" type="text" placeholder="veg pulav, pulao" />
+              </div>
+              <div class="form-field full" style="flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <label class="form-check-inline">
+                  <input id="newDishAvailable" type="checkbox" checked />
+                  <span>Available on menu &amp; voice</span>
+                </label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button id="cancelDishEditBtn" class="btn btn-ghost" type="button" style="display:none;">Cancel</button>
+                  <button id="resetMenuBtn" class="btn btn-ghost" type="button">Reset Default</button>
+                  <button id="saveDishSubmitBtn" class="btn btn-print" type="submit">+ Add Dish</button>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <div class="mgr-toolbar">
+            <input id="menuMgrSearch" type="search" placeholder="Search dishes or aliases..." />
+            <select id="menuMgrCatFilter" aria-label="Filter menu manager by category"></select>
           </div>
-          <div class="form-field">
-            <label>Category</label>
-            <select id="newDishCategory">
-              <option>Dal &amp; Curries</option>
-              <option>Paneer &amp; Veg</option>
-              <option>Non-Veg</option>
-              <option>Breads</option>
-              <option>Rice &amp; Biryani</option>
-              <option>Starters &amp; Sides</option>
-              <option>Beverages &amp; Desserts</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label>Price (₹) *</label>
-            <input id="newDishPrice" type="number" min="1" step="0.5" placeholder="180" required />
-          </div>
-          <div class="form-field">
-            <label>Unit</label>
-            <input id="newDishUnit" type="text" value="plate" />
-          </div>
-          <div class="form-field full">
-            <label>Voice Aliases (comma separated)</label>
-            <input id="newDishAliases" type="text" placeholder="veg pulav, pulao" />
-          </div>
-          <div class="form-field full" style="flex-direction:row; justify-content:space-between; align-items:center;">
-            <button id="resetMenuBtn" class="btn btn-ghost" type="button">Reset Default</button>
-            <button class="btn btn-print" type="submit">+ Add Dish</button>
-          </div>
-        </form>
-        <hr style="border:none; border-top:1px solid var(--border);" />
-        <div id="menuManagerList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div id="menuManagerList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- TAB 2: CATEGORIES -->
+        <div id="mgrPaneCats" style="display:none; flex-direction:column; gap:12px;">
+          <form id="addCategoryForm" class="mgr-form-box">
+            <div class="mgr-form-head">
+              <span id="catFormTitle">➕ Add New Category</span>
+              <span id="catEditBadge" class="mgr-edit-pill" style="display:none;">Renaming</span>
+            </div>
+            <input id="editCategoryOldName" type="hidden" value="" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input id="newCategoryName" type="text" maxlength="40" placeholder="e.g. Chinese, Thali, Juices" required style="flex:1; min-width:160px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px; font-size:0.87rem;" />
+              <button id="cancelCatEditBtn" class="btn btn-ghost" type="button" style="display:none;">Cancel</button>
+              <button id="saveCatSubmitBtn" class="btn btn-print" type="submit">+ Add Category</button>
+            </div>
+            <div style="font-size:0.74rem; color:var(--muted);">Tip: Renaming a category automatically updates all dishes inside it. Use ↑ / ↓ to reorder tabs on the billing screen.</div>
+          </form>
+          <div id="categoryManagerList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1970,7 +2408,7 @@
   <div id="authOverlay" class="auth-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
       <div class="auth-brand">
-        <div class="brand-logo">🎙️</div>
+        <div id="authBrandLogo" class="brand-logo" aria-label="Hotel Logo">🎙️</div>
         <h1 id="authTitle">VoiceBill POS</h1>
         <p id="authSubtitle">Sign in or create your hotel owner account</p>
       </div>
@@ -1991,6 +2429,20 @@
           <div class="form-field">
             <label for="authPhone">Mobile Number</label>
             <input id="authPhone" type="tel" placeholder="e.g. 9876543210" />
+          </div>
+          <div class="form-field">
+            <label>Hotel Logo (optional)</label>
+            <div class="logo-upload-row">
+              <div id="authLogoPreview" class="logo-preview-box">🎙️</div>
+              <div class="logo-upload-actions">
+                <div class="logo-upload-btns">
+                  <label class="logo-file-label" for="authLogoInput">📷 Upload Logo</label>
+                  <input id="authLogoInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+                  <button id="authLogoRemoveBtn" type="button" class="btn btn-ghost" style="padding:5px 9px; font-size:0.74rem; display:none;">Remove</button>
+                </div>
+                <span style="font-size:0.71rem; color:var(--muted);">PNG, JPG or WebP. Shown on Login &amp; Header.</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -2026,6 +2478,20 @@
         </div>
 
         <form id="profileForm" class="form-grid">
+          <div class="form-field full">
+            <label>Hotel Logo (Login Page &amp; Header Left Side)</label>
+            <div class="logo-upload-row">
+              <div id="profLogoPreview" class="logo-preview-box">🤖</div>
+              <div class="logo-upload-actions">
+                <div class="logo-upload-btns">
+                  <label class="logo-file-label" for="profLogoInput">📷 Upload / Change Logo</label>
+                  <input id="profLogoInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+                  <button id="profLogoRemoveBtn" type="button" class="btn btn-ghost" style="padding:5px 9px; font-size:0.74rem; display:none;">Remove Logo</button>
+                </div>
+                <span style="font-size:0.72rem; color:var(--muted);">PNG, JPG or WebP (auto-resized to 256×256 &amp; saved in JSON backup).</span>
+              </div>
+            </div>
+          </div>
           <div class="form-field">
             <label for="profOwnerName">Owner / Cashier Name *</label>
             <input id="profOwnerName" type="text" required />
@@ -2083,6 +2549,16 @@
               <input id="profAutoJson" type="checkbox" style="width:16px; height:16px; accent-color:#059669;" />
               Auto-download JSON file after every Final Bill generation
             </label>
+          </div>
+          <div class="form-field full">
+            <div class="accounts-json-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="color:var(--text);">🔐 Saved Accounts (JSON)</strong>
+                <button id="downloadAccountsJsonBtn" type="button" class="icon-btn" style="padding:4px 9px; font-size:0.74rem;">⬇ Accounts JSON</button>
+              </div>
+              <div id="savedAccountsList" style="display:flex; flex-direction:column; gap:4px;"></div>
+              <div style="font-size:0.7rem; color:var(--muted);">IDs &amp; salted PBKDF2-SHA256 password hashes are saved in JSON (plain passwords are never stored).</div>
+            </div>
           </div>
           <div class="form-field full" style="flex-direction:row; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; flex-wrap:wrap;">
             <button id="profileLogoutBtn" class="btn btn-danger-soft" type="button">🚪 Logout</button>
@@ -2184,8 +2660,10 @@
             <button type="button" class="range-pill" data-range="custom">Custom</button>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button id="printReportBtn" class="btn btn-print" type="button" style="padding:6px 12px; font-size:0.78rem;">🖨️ Thermal Z-Report</button>
+            <button id="exportReportPdfBtn" class="btn btn-print" type="button" style="padding:6px 11px; font-size:0.78rem; background:linear-gradient(135deg,#dc2626,#b91c1c);">⬇ PDF</button>
+            <button id="exportReportExcelBtn" class="btn btn-print" type="button" style="padding:6px 11px; font-size:0.78rem;">⬇ Excel</button>
             <button id="exportReportCsvBtn" class="icon-btn" type="button">⬇ CSV</button>
+            <button id="printReportBtn" class="icon-btn" type="button">🖨️ Thermal</button>
             <button id="exportReportJsonBtn" class="icon-btn" type="button">⬇ JSON</button>
           </div>
         </div>
@@ -2222,6 +2700,65 @@
     </div>
   </div>
 
+  <!-- THERMAL BILL PRINTING PREVIEW MODAL (DIRECT BLUETOOTH + THERMAL PRINT) -->
+  <div id="thermalPrintModal" class="tp-overlay no-print" role="dialog" aria-modal="true" aria-label="Thermal Bill Printing">
+    <div class="tp-panel">
+      <div class="tp-head">
+        <strong>🧾 Thermal Bill Printing</strong>
+        <span id="tpStatusBadge" class="tp-status">Ready</span>
+      </div>
+
+      <button id="tpBluetoothBtn" class="tp-bt-btn" type="button">ᛒ Bluetooth Print</button>
+
+      <div class="tp-action-row">
+        <button id="tpDirectPrintBtn" class="tp-print-btn" type="button">🔌 Print Bill</button>
+        <button id="tpCloseBtn" class="tp-close-btn" type="button">✕ Close</button>
+      </div>
+
+      <div class="tp-paper-row">
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span>Paper:</span>
+          <div class="tp-size-pills">
+            <button type="button" class="tp-size-pill" data-tp-width="58mm">58mm (2")</button>
+            <button type="button" class="tp-size-pill active" data-tp-width="80mm">80mm (3")</button>
+          </div>
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600;">
+          <input id="tpAutoPrintChk" type="checkbox" style="width:15px; height:15px; accent-color:#059669;" />
+          Auto-print
+        </label>
+      </div>
+
+      <div id="tpHelperNote" class="tp-helper"></div>
+      <div class="tp-helper-btns">
+        <button id="tpRawBtBtn" class="icon-btn" type="button" style="font-size:0.74rem; padding:5px 10px;">📲 RawBT (Android)</button>
+        <button id="tpShareEscBtn" class="icon-btn" type="button" style="font-size:0.74rem; padding:5px 10px;">📤 Share / App</button>
+        <button id="tpCopyEscBtn" class="icon-btn" type="button" style="font-size:0.74rem; padding:5px 10px;">📋 Copy Text</button>
+      </div>
+    </div>
+
+    <div id="tpPaperPreview" class="tp-paper-card"></div>
+  </div>
+
+  <!-- BACK BUTTON / LEAVE LOGOUT CONFIRMATION MODAL -->
+  <div id="exitLogoutModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="exitLogoutTitle">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-header">
+        <h3 id="exitLogoutTitle">🚪 Logout Before Leaving?</h3>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <p style="font-size:0.86rem; color:var(--text-secondary);">
+          You pressed Back. All bills are saved safely on this device. Would you like to log out before leaving?
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+          <button id="exitStayBtn" class="btn btn-print" type="button">Stay in App</button>
+          <button id="exitDoLogoutBtn" class="btn btn-danger-soft" type="button">🚪 Logout</button>
+          <button id="exitLeaveKeepBtn" class="btn btn-ghost" type="button">Leave Without Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MASTER JSON VIEWER MODAL -->
   <div id="jsonModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
     <div class="modal">
@@ -2253,16 +2790,28 @@
       // =========================================================================
       const STORAGE_KEYS = {
         menu: "voicebill_menu_v5",
+        categories: "voicebill_categories_v1",
         tables: "voicebill_tables_v5",
         activeKey: "voicebill_active_key_v5",
         history: "voicebill_history_v5",
         settings: "voicebill_settings_v5",
         user: "voicebill_user_v1",
+        accounts: "voicebill_accounts_json_v1",
         session: "voicebill_session_v1",
         hotelProfile: "voicebill_hotel_profile_v1",
         printer: "voicebill_printer_v1",
         jsonDb: "voicebill_json_db_v1"
       };
+
+      const DEFAULT_CATEGORIES = [
+        "Dal & Curries",
+        "Paneer & Veg",
+        "Non-Veg",
+        "Breads",
+        "Rice & Biryani",
+        "Starters & Sides",
+        "Beverages & Desserts"
+      ];
 
       const DEFAULT_PRINTER_SETTINGS = {
         paperWidth: "80mm", // '58mm' | '80mm'
@@ -2291,6 +2840,7 @@
         billPrefix: "INV-",
         footerMessage: "Thank you for dining with us!",
         autoDownloadJson: false,
+        logoDataUrl: "",
         updatedAt: null
       };
 
@@ -2325,9 +2875,50 @@
       ];
 
       let menuDatabase = loadJSON(STORAGE_KEYS.menu, DEFAULT_MENU);
+      let menuCategories = (() => {
+        const saved = loadJSON(STORAGE_KEYS.categories, null);
+        if (Array.isArray(saved) && saved.length) {
+          return [...new Set(saved.map(c => String(c || "").trim()).filter(Boolean))];
+        }
+        return [...new Set([...DEFAULT_CATEGORIES, ...menuDatabase.map(m => String(m.category || "").trim()).filter(Boolean)])];
+      })();
+      let activeMenuMgrTab = "items";
+      let pendingDeleteCategory = null;
       let billsHistory = loadJSON(STORAGE_KEYS.history, []);
+
+      function syncCategoriesFromMenu() {
+        const seen = new Set(menuCategories.map(c => c.toLowerCase()));
+        for (const item of menuDatabase) {
+          const cat = String(item.category || "Other").trim() || "Other";
+          item.category = cat;
+          if (!seen.has(cat.toLowerCase())) {
+            menuCategories.push(cat);
+            seen.add(cat.toLowerCase());
+          }
+        }
+        if (menuCategories.length === 0) menuCategories.push("General");
+      }
+      syncCategoriesFromMenu();
       let userAccount = loadJSON(STORAGE_KEYS.user, null);
+      let userAccounts = (() => {
+        const loaded = loadJSON(STORAGE_KEYS.accounts, null);
+        const list = Array.isArray(loaded) ? loaded : (loaded && Array.isArray(loaded.accounts) ? loaded.accounts : null);
+        if (list && list.length) return list.filter(a => a && typeof a.email === "string" && a.passwordHash);
+        if (userAccount && userAccount.email && userAccount.passwordHash) {
+          if (!userAccount.id) userAccount.id = `acc_${Date.now()}`;
+          return [userAccount];
+        }
+        return [];
+      })();
       let authSession = loadJSON(STORAGE_KEYS.session, null);
+      if (authSession && authSession.email && userAccounts.length) {
+        const found = userAccounts.find(a => a.email.toLowerCase() === authSession.email.toLowerCase());
+        if (found) userAccount = found;
+      } else if (!userAccount && userAccounts.length) {
+        userAccount = userAccounts[0];
+      }
+      let pendingAuthLogoDataUrl = "";
+      let pendingProfileLogoDataUrl = null; // null = unchanged, "" = removed, "data:..." = new
       let hotelProfile = Object.assign({}, DEFAULT_HOTEL_PROFILE, loadJSON(STORAGE_KEYS.hotelProfile, {}));
       let printerSettings = Object.assign({}, DEFAULT_PRINTER_SETTINGS, loadJSON(STORAGE_KEYS.printer, {}));
       let activeReportRange = "today";
@@ -2450,6 +3041,27 @@
         return tables[info.key];
       }
 
+      function buildTableVoiceAnnouncement(tableObj) {
+        const status = getTableStatus(tableObj);
+        const t = computeTotalsFor(tableObj);
+        const lbl = tableObj.label || "Table";
+        const count = formatQty(t.itemCount);
+        const total = t.grandTotal;
+        if (settings.lang === "hi-IN") {
+          if (status === "vacant") return `${lbl} खाली है.`;
+          if (status === "final") return `${lbl} का फाइनल बिल लॉक है, कुल ${total} रुपये.`;
+          return `${lbl} पेंडिंग, ${count} आइटम, कुल ${total} रुपये.`;
+        }
+        if (settings.lang === "mr-IN") {
+          if (status === "vacant") return `${lbl} रिकामा आहे.`;
+          if (status === "final") return `${lbl} चे फायनल बिल लॉक आहे, एकूण ${total} रुपये.`;
+          return `${lbl} पेंडिंग, ${count} आयटम, एकूण ${total} रुपये.`;
+        }
+        if (status === "vacant") return `${lbl} is vacant.`;
+        if (status === "final") return `${lbl}. Final bill locked, rupees ${total}.`;
+        return `${lbl}. Pending, ${count} ${t.itemCount === 1 ? "item" : "items"}, rupees ${total}.`;
+      }
+
       function switchTable(raw, silent = false) {
         const bill = ensureTableObj(raw);
         activeTableKey = bill.key;
@@ -2461,6 +3073,7 @@
         if (!silent) {
           const t = computeTotalsFor(state);
           showToast(t.itemCount > 0 ? `${state.label}: ${formatQty(t.itemCount)} items • ₹${t.grandTotal}` : `Switched to ${state.label}`, "info");
+          speak(buildTableVoiceAnnouncement(state), true);
         }
         return state;
       }
@@ -2483,6 +3096,7 @@
         try {
           tables[activeTableKey] = state;
           localStorage.setItem(STORAGE_KEYS.menu, JSON.stringify(menuDatabase));
+          localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(menuCategories));
           localStorage.setItem(STORAGE_KEYS.tables, JSON.stringify(tables));
           localStorage.setItem(STORAGE_KEYS.activeKey, JSON.stringify(activeTableKey));
           localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(billsHistory));
@@ -2490,6 +3104,7 @@
           localStorage.setItem(STORAGE_KEYS.hotelProfile, JSON.stringify(hotelProfile));
           localStorage.setItem(STORAGE_KEYS.printer, JSON.stringify(printerSettings));
           if (userAccount) localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(userAccount));
+          localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify(buildAccountsJsonPayload()));
           if (authSession) localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(authSession));
           else localStorage.removeItem(STORAGE_KEYS.session);
         } catch {}
@@ -2595,6 +3210,99 @@
         return `${prefix}${billNo}`;
       }
 
+      function isSafeLogoDataUrl(url) {
+        return typeof url === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(url) && url.length <= 450000;
+      }
+
+      function buildAccountsJsonPayload() {
+        return {
+          schemaVersion: "1.0",
+          savedAt: new Date().toISOString(),
+          passwordAlgorithm: "PBKDF2-SHA256-100000",
+          accounts: userAccounts.map(acc => ({
+            id: acc.id || `acc_${Date.now()}`,
+            ownerName: String(acc.ownerName || ""),
+            email: String(acc.email || "").toLowerCase(),
+            phone: String(acc.phone || ""),
+            passwordHash: String(acc.passwordHash || ""),
+            profileCompleted: Boolean(acc.profileCompleted),
+            createdAt: acc.createdAt || null,
+            updatedAt: acc.updatedAt || acc.createdAt || null
+          }))
+        };
+      }
+
+      function renderLogoInto(el, logoUrl, fallbackEmoji) {
+        if (!el) return;
+        if (isSafeLogoDataUrl(logoUrl)) {
+          el.classList.add("has-img");
+          el.innerHTML = `<img src="${logoUrl}" alt="Hotel logo" />`;
+        } else {
+          el.classList.remove("has-img");
+          el.textContent = fallbackEmoji;
+        }
+      }
+
+      function resizeLogoFileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          if (!file) { reject(new Error("No file selected")); return; }
+          const allowed = ["image/png", "image/jpeg", "image/webp"];
+          if (!allowed.includes(file.type)) {
+            reject(new Error("Please upload a PNG, JPG, or WebP image (SVG is blocked for security)."));
+            return;
+          }
+          if (file.size > 5 * 1024 * 1024) {
+            reject(new Error("Logo image must be under 5 MB."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Could not read image file."));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Invalid image file."));
+            img.onload = () => {
+              const maxSide = 256;
+              const ratio = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+              const w = Math.max(1, Math.round((img.width || maxSide) * ratio));
+              const h = Math.max(1, Math.round((img.height || maxSide) * ratio));
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) { reject(new Error("Canvas unavailable.")); return; }
+              ctx.drawImage(img, 0, 0, w, h);
+              let dataUrl = canvas.toDataURL("image/png");
+              if (dataUrl.length > 260000) dataUrl = canvas.toDataURL("image/webp", 0.85);
+              if (dataUrl.length > 420000) dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+              resolve(dataUrl);
+            };
+            img.src = String(reader.result || "");
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderSavedAccountsList() {
+        const el = document.getElementById("savedAccountsList");
+        if (!el) return;
+        if (!userAccounts.length) {
+          el.innerHTML = `<div style="color:var(--muted);">No accounts saved yet.</div>`;
+          return;
+        }
+        el.innerHTML = userAccounts.map(acc => {
+          const isCurrent = userAccount && acc.email.toLowerCase() === userAccount.email.toLowerCase();
+          return `
+            <div class="accounts-json-row">
+              <div style="min-width:0;">
+                <strong>${escapeHtml(acc.ownerName || "Owner")}</strong>
+                ${isCurrent ? `<span class="mgr-cat-pill" style="background:#dcfce7; color:#166534;">Active</span>` : ""}
+                <div style="font-size:0.72rem; color:var(--muted);">ID: ${escapeHtml(acc.email)}${acc.phone ? ` • ${escapeHtml(acc.phone)}` : ""}</div>
+              </div>
+              <span style="font-size:0.69rem; color:var(--indigo); font-weight:700;">PBKDF2 ✓</span>
+            </div>`;
+        }).join("");
+      }
+
       function buildFullJsonDatabase() {
         const byPaymentMode = { Cash: 0, UPI: 0, Card: 0 };
         let totalRevenue = 0;
@@ -2614,9 +3322,10 @@
           byPaymentMode[pm] = round2((byPaymentMode[pm] || 0) + gt);
         }
         const payload = {
-          schemaVersion: "1.0",
+          schemaVersion: "1.1",
           savedAt: new Date().toISOString(),
           hotelProfile: Object.assign({}, hotelProfile),
+          accounts: buildAccountsJsonPayload().accounts,
           ownerProfile: userAccount ? {
             ownerName: userAccount.ownerName || "",
             email: userAccount.email || "",
@@ -2630,6 +3339,7 @@
             totalDiscount,
             byPaymentMode
           },
+          categories: [...menuCategories],
           menu: JSON.parse(JSON.stringify(menuDatabase)),
           activeTables: JSON.parse(JSON.stringify(tables)),
           finalBills: cleanBills
@@ -2666,6 +3376,19 @@
         settings.hotelName = hName;
         const nameInput = document.getElementById("hotelNameInput");
         if (nameInput) nameInput.value = hName;
+
+        // Sync uploaded hotel logo on Header Left Side & Login Page
+        const logoUrl = isSafeLogoDataUrl(hotelProfile.logoDataUrl) ? hotelProfile.logoDataUrl : "";
+        renderLogoInto(document.getElementById("headerBrandLogo"), logoUrl, "🤖");
+        renderLogoInto(document.getElementById("authBrandLogo"), logoUrl, "🎙️");
+        const authTitleEl = document.getElementById("authTitle");
+        if (authTitleEl) authTitleEl.textContent = logoUrl || hotelProfile.updatedAt ? hName : "VoiceBill POS";
+        const authPreview = document.getElementById("authLogoPreview");
+        if (authPreview && !pendingAuthLogoDataUrl) {
+          renderLogoInto(authPreview, logoUrl, "🎙️");
+          const rmBtn = document.getElementById("authLogoRemoveBtn");
+          if (rmBtn) rmBtn.style.display = logoUrl ? "inline-flex" : "none";
+        }
 
         const pName = document.getElementById("printHotelName");
         if (pName) pName.textContent = hName;
@@ -2729,22 +3452,28 @@
         document.getElementById("profFooter").value = hotelProfile.footerMessage || "Thank you for dining with us!";
         document.getElementById("profNewPassword").value = "";
         document.getElementById("profAutoJson").checked = Boolean(hotelProfile.autoDownloadJson);
+        pendingProfileLogoDataUrl = null;
+        const logoUrl = isSafeLogoDataUrl(hotelProfile.logoDataUrl) ? hotelProfile.logoDataUrl : "";
+        renderLogoInto(document.getElementById("profLogoPreview"), logoUrl, "🤖");
+        const profRm = document.getElementById("profLogoRemoveBtn");
+        if (profRm) profRm.style.display = logoUrl ? "inline-flex" : "none";
+        renderSavedAccountsList();
         document.getElementById("profileModal").classList.add("open");
       }
 
       function checkAuthOnStartup() {
         const overlay = document.getElementById("authOverlay");
         if (!overlay) return;
+        applyHotelProfileToUI();
         if (authSession && authSession.loggedIn && userAccount) {
           overlay.classList.remove("open");
-          applyHotelProfileToUI();
           if (!userAccount.profileCompleted) {
             openProfileModal(true);
           }
           return;
         }
         // Not logged in: show Login (if account exists) or Create Account (first time)
-        setAuthMode(userAccount ? "login" : "signup");
+        setAuthMode(userAccounts.length > 0 ? "login" : "signup");
         if (userAccount?.email) document.getElementById("authEmail").value = userAccount.email;
         overlay.classList.add("open");
       }
@@ -2935,11 +3664,13 @@
       let pendingConfirmation = null; // { tableKey, tableLabel, mode, qty, rawPhrase, options: [{ item, score }] }
 
       // Critical: NEVER let microphone hear TTS speaking back!
-      // On iOS Safari, delay speak() slightly so AVAudioSession switches cleanly without wedging next mic tap.
-      function speak(text) {
+      // On iOS Safari, delay speak() ONLY right after stopping the mic so AVAudioSession switches cleanly;
+      // on direct taps (like clicking a table), speak synchronously so the user gesture token is preserved!
+      function speak(text, immediate = false) {
         if (!settings.ttsEnabled || !("speechSynthesis" in window) || !text) return;
         try {
-          window.speechSynthesis.cancel();
+          const synth = window.speechSynthesis;
+          const wasListening = isListening;
           const shouldResumeAfter = settings.continuous && !userStoppedMic && !isIOS;
           if (isListening && recognition) {
             try { recognition.stop(); } catch {}
@@ -2948,6 +3679,12 @@
 
           const runSpeak = () => {
             try {
+              if (synth.speaking || synth.pending) {
+                try { synth.cancel(); } catch {}
+              }
+              if (typeof synth.resume === "function") {
+                try { synth.resume(); } catch {}
+              }
               isSpeaking = true;
               updateMicUI();
 
@@ -2968,7 +3705,7 @@
 
               u.onend = finishSpeak;
               u.onerror = finishSpeak;
-              window.speechSynthesis.speak(u);
+              synth.speak(u);
               setTimeout(() => { if (isSpeaking) finishSpeak(); }, Math.min(7000, Math.max(2200, text.length * 85)));
             } catch {
               isSpeaking = false;
@@ -2976,7 +3713,7 @@
             }
           };
 
-          if (isIOS) {
+          if (isIOS && wasListening && !immediate) {
             setTimeout(runSpeak, 260);
           } else {
             runSpeak();
@@ -3109,6 +3846,7 @@
         let bestCandLen = 0;
 
         for (const item of menuDatabase) {
+          if (item.available === false) continue;
           const candidates = [item.name, ...(item.aliases || [])];
           for (const rawCand of candidates) {
             const cand = normalizeForMatch(rawCand);
@@ -3155,6 +3893,7 @@
         const scoresById = new Map();
 
         for (const item of menuDatabase) {
+          if (item.available === false) continue;
           let best = 0;
           const candidates = [item.name, ...(item.aliases || [])];
           for (const rawCand of candidates) {
@@ -4354,6 +5093,10 @@
         }
         const item = menuDatabase.find(m => m.id === id);
         if (!item) return;
+        if (item.available === false) {
+          showToast(`"${item.name}" is marked unavailable`, "warn");
+          return;
+        }
         pushUndoSnapshot();
         addToBillInternal(item, qty);
         state.lastAddedItemId = item.id;
@@ -4592,6 +5335,221 @@
         setTimeout(() => document.body.classList.remove("printing-test"), 400);
       }
 
+      // ================= DIRECT WEB BLUETOOTH ESC/POS PRINTING & PREVIEW MODAL =================
+      let btDevice = null;
+      let btCharacteristic = null;
+      let activePreviewBill = null;
+
+      const BT_SERVICE_UUIDS = [
+        "000018f0-0000-1000-8000-00805f9b34fb",
+        "0000ffe0-0000-1000-8000-00805f9b34fb",
+        "0000ff00-0000-1000-8000-00805f9b34fb",
+        "0000ae30-0000-1000-8000-00805f9b34fb",
+        "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+        "49535343-fe7d-4ae5-8fa9-9fafd205e455"
+      ];
+
+      function setTpStatus(text, tone = "") {
+        const el = document.getElementById("tpStatusBadge");
+        if (!el) return;
+        el.textContent = text;
+        el.className = "tp-status" + (tone ? " " + tone : "");
+      }
+
+      function encodeEscPosBytes(bill) {
+        const text = buildEscPosText(bill)
+          .replace(/₹/g, "Rs.")
+          .replace(/[^\x00-\x7F]/g, " "); // ASCII-safe for universal thermal printers
+        const encoder = new TextEncoder();
+        const init = [0x1B, 0x40]; // ESC @ initialize
+        const body = Array.from(encoder.encode(text + "\n\n"));
+        const cut = [0x1D, 0x56, 0x42, 0x00]; // GS V B 0 partial cut (ignored cleanly by printers without cutter)
+        return new Uint8Array([...init, ...body, ...cut]);
+      }
+
+      async function findWritableBtChar(server) {
+        for (const svcUuid of BT_SERVICE_UUIDS) {
+          try {
+            const service = await server.getPrimaryService(svcUuid);
+            const chars = await service.getCharacteristics();
+            for (const c of chars) {
+              if (c.properties && (c.properties.writeWithoutResponse || c.properties.write)) {
+                return c;
+              }
+            }
+          } catch {}
+        }
+        // Fallback: inspect all primary services
+        const services = await server.getPrimaryServices();
+        for (const service of services) {
+          const chars = await service.getCharacteristics();
+          for (const c of chars) {
+            if (c.properties && (c.properties.writeWithoutResponse || c.properties.write)) {
+              return c;
+            }
+          }
+        }
+        return null;
+      }
+
+      async function connectBluetoothPrinter() {
+        if (!navigator.bluetooth) {
+          setTpStatus(isIOS ? "iOS: Use Print Bill / Share" : "Use RawBT / Print Bill", "err");
+          const note = document.getElementById("tpHelperNote");
+          if (note) {
+            note.textContent = isIOS
+              ? "iPhone Safari does not support direct Web Bluetooth. Tap Print Bill (thermal/AirPrint) or Share / App to send directly to your Bluetooth printer app."
+              : "Direct Web Bluetooth requires Chrome/Edge. Tap RawBT (Android) for Classic Bluetooth thermal printers, or Print Bill.";
+          }
+          return null;
+        }
+        if (btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic) {
+          return btCharacteristic;
+        }
+        setTpStatus("Connecting...", "busy");
+        try {
+          if (!btDevice) {
+            btDevice = await navigator.bluetooth.requestDevice({
+              acceptAllDevices: true,
+              optionalServices: BT_SERVICE_UUIDS
+            });
+            btDevice.addEventListener("gattserverdisconnected", () => {
+              btCharacteristic = null;
+              setTpStatus("Disconnected", "err");
+            });
+          }
+          const server = await btDevice.gatt.connect();
+          const ch = await findWritableBtChar(server);
+          if (!ch) throw new Error("No writable printer characteristic found");
+          btCharacteristic = ch;
+          setTpStatus("Connected", "ok");
+          return ch;
+        } catch (err) {
+          setTpStatus("Not Connected", "err");
+          const note = document.getElementById("tpHelperNote");
+          if (note) {
+            note.textContent = err && err.name === "NotFoundError"
+              ? "Bluetooth pairing cancelled. Tap Bluetooth Print to try again, or use RawBT / Print Bill."
+              : "Could not pair via BLE. Many budget 58mm printers use Classic Bluetooth — try RawBT (Android) or Print Bill.";
+          }
+          return null;
+        }
+      }
+
+      async function bluetoothPrintBill(bill) {
+        const target = bill || activePreviewBill || state;
+        if (!target || !target.items || !target.items.length) {
+          showToast("No items to print", "warn");
+          return false;
+        }
+        const ch = await connectBluetoothPrinter();
+        if (!ch) return false;
+        setTpStatus("Printing...", "busy");
+        try {
+          const copies = Math.min(3, Math.max(1, parseInt(printerSettings.copies, 10) || 1));
+          const bytes = encodeEscPosBytes(target);
+          const chunkSize = 20; // Safe BLE MTU chunk size for all thermal printers
+          for (let cp = 0; cp < copies; cp++) {
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+              const chunk = bytes.slice(i, i + chunkSize);
+              if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse) {
+                await ch.writeValueWithoutResponse(chunk);
+              } else {
+                await ch.writeValue(chunk);
+              }
+              await new Promise(r => setTimeout(r, 18));
+            }
+          }
+          setTpStatus("Printed!", "ok");
+          playCue("add");
+          showToast("Printed via Bluetooth thermal printer!", "success");
+          return true;
+        } catch {
+          btCharacteristic = null;
+          setTpStatus("Print Failed", "err");
+          showToast("Bluetooth write failed — try RawBT or Print Bill", "error");
+          return false;
+        }
+      }
+
+      function renderThermalPreviewCard(bill) {
+        const card = document.getElementById("tpPaperPreview");
+        if (!card || !bill) return;
+        const is80 = printerSettings.paperWidth === "80mm";
+        card.className = "tp-paper-card" + (is80 ? " w80" : "");
+
+        const addr = [hotelProfile.address, hotelProfile.city].filter(Boolean).join(", ");
+        const t = computeTotalsFor(bill);
+        const gstHalf = round2((t.gstRatePct || 5) / 2);
+
+        card.innerHTML = `
+          <div class="tp-paper-head">
+            <div class="tp-hotel">${escapeHtml(hotelProfile.hotelName || "Royal Spice Hotel")}</div>
+            ${hotelProfile.tagline ? `<small>${escapeHtml(hotelProfile.tagline)}</small>` : ""}
+            ${printerSettings.showAddress && addr ? `<small>${escapeHtml(addr)}</small>` : ""}
+            ${printerSettings.showAddress && hotelProfile.phone ? `<small>Phone: ${escapeHtml(hotelProfile.phone)}</small>` : ""}
+            ${printerSettings.showGstin && hotelProfile.gstin ? `<small>GSTIN: ${escapeHtml(hotelProfile.gstin)}</small>` : ""}
+          </div>
+          <div class="tp-dash"></div>
+          <div class="tp-row"><span>Bill No: <strong>${escapeHtml(formatBillCode(bill.billNo))}</strong></span><span>${bill.tableNo ? `Table: <strong>${escapeHtml(bill.tableNo)}</strong>` : escapeHtml(bill.orderType || "Takeaway")}</span></div>
+          <div class="tp-row"><span>Date: ${escapeHtml(formatDateTime(bill.finalizedAt || bill.createdAt))}</span></div>
+          ${printerSettings.showPayment ? `<div class="tp-row"><span>Payment: ${escapeHtml(bill.paymentMode || "Cash")}</span><span>${escapeHtml(bill.customerName || "")}</span></div>` : ""}
+          <div class="tp-dash"></div>
+          <table class="tp-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th style="text-align:center;">Qty</th>
+                ${printerSettings.showRate ? `<th style="text-align:right;">Rate</th>` : ""}
+                <th style="text-align:right;">Amt</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(bill.items || []).map(it => `
+                <tr>
+                  <td>${escapeHtml(it.name)}</td>
+                  <td style="text-align:center;">${formatQty(it.qty)}</td>
+                  ${printerSettings.showRate ? `<td style="text-align:right;">${Number(it.price).toFixed(0)}</td>` : ""}
+                  <td style="text-align:right; font-weight:700;">${round2(it.qty * it.price).toFixed(0)}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+          <div class="tp-dash"></div>
+          ${t.discount > 0 ? `<div class="tp-row"><span>Discount</span><span>-₹${t.discount.toFixed(2)}</span></div>` : ""}
+          ${bill.gstEnabled && t.gst > 0 ? `<div class="tp-row"><span>CGST ${gstHalf}% + SGST ${gstHalf}%</span><span>₹${t.gst.toFixed(2)}</span></div>` : ""}
+          <div class="tp-total-row"><span>TOTAL:</span><span>₹${t.grandTotal}</span></div>
+          <div class="tp-dash"></div>
+          <div class="tp-foot">
+            <div>${escapeHtml(hotelProfile.footerMessage || "Thank you for dining with us!")}</div>
+            ${printerSettings.upiId ? `<div style="font-weight:700; margin-top:3px;">UPI: ${escapeHtml(printerSettings.upiId)}</div>` : ""}
+            <div>Please visit again</div>
+            <div style="margin-top:8px; letter-spacing:2px;">- - - - - - - - - -</div>
+          </div>
+        `;
+      }
+
+      function openThermalPrintModal(bill) {
+        activePreviewBill = bill;
+        renderThermalPreviewCard(bill);
+        document.querySelectorAll("[data-tp-width]").forEach(b => {
+          b.classList.toggle("active", b.dataset.tpWidth === (printerSettings.paperWidth || "80mm"));
+        });
+        document.getElementById("tpAutoPrintChk").checked = Boolean(printerSettings.autoPrintFinal);
+        const note = document.getElementById("tpHelperNote");
+        if (btCharacteristic && btDevice?.gatt?.connected) {
+          setTpStatus("Connected", "ok");
+          if (note) note.textContent = `Ready on ${btDevice.name || "Bluetooth Printer"}.`;
+        } else {
+          setTpStatus("Ready", "");
+          if (note) {
+            note.textContent = isIOS
+              ? "On iPhone: tap Print Bill for AirPrint/thermal printer, or Share / App for Bluetooth printer apps."
+              : "Android/PC: tap Bluetooth Print for BLE printers, RawBT for Classic BT, or Print Bill for USB thermal.";
+          }
+        }
+        document.getElementById("thermalPrintModal").classList.add("open");
+      }
+
       function triggerGenerateBill(fromVoice = false) {
         if (state.items.length === 0) {
           showToast(`${state.label} is vacant — cannot generate a bill`, "warn");
@@ -4631,14 +5589,19 @@
         persistJsonDatabase(!wasAlreadyFinal && Boolean(hotelProfile.autoDownloadJson));
         renderAll();
 
-        const shouldPrintNow = !fromVoice || Boolean(printerSettings.autoPrintFinal);
-        if (shouldPrintNow) {
-          const copies = Math.min(3, Math.max(1, parseInt(printerSettings.copies, 10) || 1));
-          document.body.classList.remove("printing-report", "printing-test");
-          window.print();
-          if (copies > 1) showToast(`Print ${copies} copies configured — print remaining ${copies - 1} if needed`, "info");
+        // Always open the crisp Thermal Bill Printing preview modal (never straight to Save-as-PDF!)
+        openThermalPrintModal(state);
+
+        // If Auto-print is ON and a Bluetooth printer is already connected, print silently right away!
+        if (printerSettings.autoPrintFinal && btCharacteristic && btDevice?.gatt?.connected) {
+          bluetoothPrintBill(state);
+        } else if (!fromVoice && printerSettings.autoPrintFinal) {
+          setTimeout(() => {
+            document.body.classList.remove("printing-report", "printing-test", "printing-pdf");
+            window.print();
+          }, 120);
         } else {
-          showToast(wasAlreadyFinal ? `Reprint Final Bill ${formatBillCode(state.billNo)}` : `🔒 Final Bill ${formatBillCode(state.billNo)} saved to JSON (₹${t.grandTotal})`, "success");
+          showToast(wasAlreadyFinal ? `Ready to reprint ${formatBillCode(state.billNo)}` : `🔒 Final Bill ${formatBillCode(state.billNo)} saved to JSON (₹${t.grandTotal})`, "success");
         }
         return true;
       }
@@ -4817,6 +5780,184 @@
         setTimeout(() => document.body.classList.remove("printing-report"), 400);
       }
 
+      function getReportRangeLabel() {
+        if (activeReportRange === "today") return "Today";
+        if (activeReportRange === "yesterday") return "Yesterday";
+        if (activeReportRange === "week") return "Last 7 Days";
+        if (activeReportRange === "month") return "This Month";
+        if (activeReportRange === "custom") {
+          const f = document.getElementById("repFromDate").value || "Start";
+          const t = document.getElementById("repToDate").value || "End";
+          return `${f} to ${t}`;
+        }
+        return "All Time";
+      }
+
+      // Download styled A4 PDF report via browser Save-as-PDF (overrides thermal @page temporarily)
+      function exportReportPdf() {
+        const filtered = filterBillsByRange(activeReportRange, document.getElementById("repFromDate").value, document.getElementById("repToDate").value);
+        if (!filtered.length) { showToast("No bills in this range to export", "warn"); return; }
+        const r = computeEarningsReport(filtered);
+        const addr = [hotelProfile.address, hotelProfile.city].filter(Boolean).join(", ");
+        const pdfHtml = `
+          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <div style="font-size:20px; font-weight:800; color:#0f172a;">${escapeHtml(hotelProfile.hotelName || "Royal Spice Hotel")}</div>
+              ${hotelProfile.tagline ? `<div style="font-size:11px; color:#475569;">${escapeHtml(hotelProfile.tagline)}</div>` : ""}
+              ${addr ? `<div style="font-size:11px; color:#475569;">${escapeHtml(addr)}</div>` : ""}
+              ${hotelProfile.phone ? `<div style="font-size:11px; color:#475569;">Ph: ${escapeHtml(hotelProfile.phone)}</div>` : ""}
+              ${hotelProfile.gstin ? `<div style="font-size:11px; font-weight:700;">GSTIN: ${escapeHtml(hotelProfile.gstin)}${hotelProfile.fssai ? ` | FSSAI: ${escapeHtml(hotelProfile.fssai)}` : ""}</div>` : ""}
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:15px; font-weight:800; color:#059669;">EARNINGS &amp; BILLS REPORT</div>
+              <div style="font-size:11px; color:#475569;">Period: <strong>${escapeHtml(getReportRangeLabel())}</strong></div>
+              <div style="font-size:10px; color:#64748b;">Generated: ${formatDateTime(new Date().toISOString())}</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px;">
+            <div style="border:1px solid #6ee7b7; background:#ecfdf5; border-radius:8px; padding:9px;"><div style="font-size:10px; color:#047857; font-weight:700;">TOTAL EARNINGS</div><div style="font-size:18px; font-weight:800; color:#065f46;">₹${r.totalRevenue.toFixed(2)}</div></div>
+            <div style="border:1px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:9px;"><div style="font-size:10px; color:#475569; font-weight:700;">FINAL BILLS</div><div style="font-size:18px; font-weight:800;">${r.billCount}</div><div style="font-size:10px; color:#64748b;">Avg ₹${r.avgBill}</div></div>
+            <div style="border:1px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:9px;"><div style="font-size:10px; color:#475569; font-weight:700;">GST COLLECTED</div><div style="font-size:18px; font-weight:800;">₹${r.totalGst.toFixed(2)}</div><div style="font-size:10px; color:#64748b;">CGST ₹${r.totalCgst.toFixed(2)} | SGST ₹${r.totalSgst.toFixed(2)}</div></div>
+            <div style="border:1px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:9px;"><div style="font-size:10px; color:#475569; font-weight:700;">PAYMENT SPLIT</div><div style="font-size:11px; margin-top:2px;">Cash: <strong>₹${r.byPayment.Cash}</strong></div><div style="font-size:11px;">UPI: <strong>₹${r.byPayment.UPI}</strong> | Card: <strong>₹${r.byPayment.Card}</strong></div></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+              <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Table-wise Earnings</div>
+              <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1; padding:5px; text-align:left;">Table</th><th style="border:1px solid #cbd5e1; padding:5px;">Bills</th><th style="border:1px solid #cbd5e1; padding:5px;">Items</th><th style="border:1px solid #cbd5e1; padding:5px; text-align:right;">Earnings</th></tr></thead>
+                <tbody>${r.byTable.map(row => `<tr><td style="border:1px solid #e2e8f0; padding:4px 5px;">${escapeHtml(row.label)}</td><td style="border:1px solid #e2e8f0; padding:4px 5px; text-align:center;">${row.bills}</td><td style="border:1px solid #e2e8f0; padding:4px 5px; text-align:center;">${formatQty(row.items)}</td><td style="border:1px solid #e2e8f0; padding:4px 5px; text-align:right;">₹${row.earnings}</td></tr>`).join("")}</tbody>
+              </table>
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Top-Selling Dishes</div>
+              <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1; padding:5px; text-align:left;">Dish</th><th style="border:1px solid #cbd5e1; padding:5px;">Qty</th><th style="border:1px solid #cbd5e1; padding:5px; text-align:right;">Revenue</th></tr></thead>
+                <tbody>${r.topDishes.slice(0, 10).map(d => `<tr><td style="border:1px solid #e2e8f0; padding:4px 5px;">${escapeHtml(d.name)}</td><td style="border:1px solid #e2e8f0; padding:4px 5px; text-align:center;">${formatQty(d.qty)}</td><td style="border:1px solid #e2e8f0; padding:4px 5px; text-align:right;">₹${d.revenue.toFixed(0)}</td></tr>`).join("")}</tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Itemized Final Bills</div>
+          <table style="width:100%; border-collapse:collapse; font-size:10px;">
+            <thead><tr style="background:#0f172a; color:#fff;"><th style="padding:5px; text-align:left;">Bill #</th><th style="padding:5px; text-align:left;">Date &amp; Time</th><th style="padding:5px; text-align:left;">Table</th><th style="padding:5px; text-align:left;">Customer</th><th style="padding:5px; text-align:left;">Mode</th><th style="padding:5px; text-align:right;">Sub</th><th style="padding:5px; text-align:right;">Disc</th><th style="padding:5px; text-align:right;">GST</th><th style="padding:5px; text-align:right;">Total</th></tr></thead>
+            <tbody>
+              ${r.bills.map(b => {
+                const t = b.totals || computeTotalsFor(b);
+                return `<tr>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px; font-weight:700;">${escapeHtml(b.billCode || formatBillCode(b.billNo))}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px;">${formatDateTime(b.finalizedAt || b.closedAt || b.createdAt)}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px;">${escapeHtml(b.label || (b.tableNo ? `T${b.tableNo}` : "Parcel"))}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px;">${escapeHtml(b.customerName || "Walk-in")}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px;">${escapeHtml(b.paymentMode || "Cash")}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px; text-align:right;">₹${Number(t.subTotal || 0).toFixed(2)}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px; text-align:right;">₹${Number(t.discount || 0).toFixed(2)}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px; text-align:right;">₹${Number(t.gst || 0).toFixed(2)}</td>
+                  <td style="border-bottom:1px solid #e2e8f0; padding:4px 5px; text-align:right; font-weight:700;">₹${t.grandTotal || 0}</td>
+                </tr>`;
+              }).join("")}
+              <tr style="background:#f1f5f9; font-weight:800;">
+                <td colspan="5" style="padding:6px 5px;">TOTAL (${r.billCount} Final Bills, ${formatQty(r.totalItems)} Items)</td>
+                <td style="padding:6px 5px; text-align:right;">₹${r.totalSub.toFixed(2)}</td>
+                <td style="padding:6px 5px; text-align:right;">₹${r.totalDiscount.toFixed(2)}</td>
+                <td style="padding:6px 5px; text-align:right;">₹${r.totalGst.toFixed(2)}</td>
+                <td style="padding:6px 5px; text-align:right; color:#047857;">₹${r.totalRevenue.toFixed(2)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:14px; text-align:center; font-size:10px; color:#64748b;">Generated by VoiceBill POS • ${escapeHtml(hotelProfile.hotelName || "")}</div>
+        `;
+        document.getElementById("printablePdfReport").innerHTML = pdfHtml;
+        const override = document.getElementById("pdfPageOverride");
+        if (override) override.textContent = "@media print { @page { size: A4 portrait; margin: 10mm; } }";
+        document.body.classList.remove("printing-report", "printing-test");
+        document.body.classList.add("printing-pdf");
+        showToast("Choose 'Save as PDF' in the print dialog", "info");
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove("printing-pdf");
+          if (override) override.textContent = "";
+        }, 500);
+      }
+
+      // Download formatted Excel (.xls) workbook — opens cleanly in Microsoft Excel, LibreOffice & Google Sheets
+      function exportReportExcel() {
+        const filtered = filterBillsByRange(activeReportRange, document.getElementById("repFromDate").value, document.getElementById("repToDate").value);
+        if (!filtered.length) { showToast("No bills in this range", "warn"); return; }
+        const r = computeEarningsReport(filtered);
+        const xls = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+          <head><meta charset="utf-8" /></head>
+          <body>
+            <table border="1" style="border-collapse:collapse; font-family:Calibri,Arial,sans-serif; font-size:11pt;">
+              <tr><th colspan="11" style="background:#0f172a; color:#ffffff; font-size:14pt; padding:8px;">${escapeHtml(hotelProfile.hotelName || "Royal Spice Hotel")} — Earnings Report (${escapeHtml(getReportRangeLabel())})</th></tr>
+              <tr><td colspan="11" style="color:#475569;">Generated: ${formatDateTime(new Date().toISOString())}${hotelProfile.gstin ? ` | GSTIN: ${escapeHtml(hotelProfile.gstin)}` : ""}</td></tr>
+              <tr><td colspan="11"></td></tr>
+              <tr style="background:#ecfdf5; font-weight:bold;">
+                <td colspan="2">Total Final Bills</td><td>${r.billCount}</td>
+                <td colspan="2">Total Earnings</td><td>${r.totalRevenue}</td>
+                <td colspan="2">GST Collected</td><td>${r.totalGst.toFixed(2)}</td>
+                <td>Avg Bill</td><td>${r.avgBill}</td>
+              </tr>
+              <tr style="background:#f8fafc;">
+                <td colspan="2">Cash</td><td>${r.byPayment.Cash}</td>
+                <td colspan="2">UPI</td><td>${r.byPayment.UPI}</td>
+                <td colspan="2">Card</td><td>${r.byPayment.Card}</td>
+                <td>Discounts</td><td>${r.totalDiscount.toFixed(2)}</td>
+              </tr>
+              <tr><td colspan="11"></td></tr>
+              <tr style="background:#1e293b; color:#ffffff; font-weight:bold;">
+                <th>Bill Code</th><th>Date &amp; Time</th><th>Table</th><th>Customer</th><th>Payment Mode</th><th>Items</th><th>Subtotal</th><th>Discount</th><th>CGST</th><th>SGST</th><th>Grand Total</th>
+              </tr>
+              ${r.bills.map(b => {
+                const t = b.totals || computeTotalsFor(b);
+                const itemStr = (b.items || []).map(i => `${formatQty(i.qty)}x ${i.name}`).join("; ");
+                return `<tr>
+                  <td>${escapeHtml(b.billCode || formatBillCode(b.billNo))}</td>
+                  <td>${escapeHtml(formatDateTime(b.finalizedAt || b.closedAt || b.createdAt))}</td>
+                  <td>${escapeHtml(b.label || b.tableNo || "Takeaway")}</td>
+                  <td>${escapeHtml(b.customerName || "Walk-in")}</td>
+                  <td>${escapeHtml(b.paymentMode || "Cash")}</td>
+                  <td>${escapeHtml(itemStr)}</td>
+                  <td>${Number(t.subTotal || 0).toFixed(2)}</td>
+                  <td>${Number(t.discount || 0).toFixed(2)}</td>
+                  <td>${Number(t.cgst || 0).toFixed(2)}</td>
+                  <td>${Number(t.sgst || 0).toFixed(2)}</td>
+                  <td><b>${t.grandTotal || 0}</b></td>
+                </tr>`;
+              }).join("")}
+              <tr style="background:#d1fae5; font-weight:bold;">
+                <td colspan="5">TOTAL</td>
+                <td>${r.billCount} Bills (${formatQty(r.totalItems)} Items)</td>
+                <td>${r.totalSub.toFixed(2)}</td>
+                <td>${r.totalDiscount.toFixed(2)}</td>
+                <td>${r.totalCgst.toFixed(2)}</td>
+                <td>${r.totalSgst.toFixed(2)}</td>
+                <td>${r.totalRevenue}</td>
+              </tr>
+              <tr><td colspan="11"></td></tr>
+              <tr style="background:#334155; color:#ffffff; font-weight:bold;"><th colspan="4">Table-wise Earnings</th><th>Bills</th><th>Earnings</th><th colspan="3">Top-Selling Dishes</th><th>Qty</th><th>Revenue</th></tr>
+              ${Array.from({ length: Math.max(r.byTable.length, Math.min(15, r.topDishes.length)) }).map((_, idx) => {
+                const tb = r.byTable[idx];
+                const ds = r.topDishes[idx];
+                return `<tr>
+                  <td colspan="4">${tb ? escapeHtml(tb.label) : ""}</td><td>${tb ? tb.bills : ""}</td><td>${tb ? tb.earnings : ""}</td>
+                  <td colspan="3">${ds ? escapeHtml(ds.name) : ""}</td><td>${ds ? formatQty(ds.qty) : ""}</td><td>${ds ? ds.revenue.toFixed(2) : ""}</td>
+                </tr>`;
+              }).join("")}
+            </table>
+          </body></html>`;
+        const blob = new Blob(["\uFEFF" + xls], { type: "application/vnd.ms-excel;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `voicebill-earnings-${activeReportRange}-${new Date().toISOString().slice(0, 10)}.xls`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Downloaded Excel report (.xls)", "success");
+      }
+
       function exportReportCsv() {
         const filtered = filterBillsByRange(activeReportRange, document.getElementById("repFromDate").value, document.getElementById("repToDate").value);
         if (!filtered.length) { showToast("No bills in this range", "warn"); return; }
@@ -4828,7 +5969,8 @@
             .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
         });
         rows.push(["TOTAL", "", "", "", "", `${r.billCount} bills`, r.totalSub, r.totalDiscount, r.totalCgst, r.totalSgst, r.totalRevenue].map(v => `"${v}"`).join(","));
-        const url = URL.createObjectURL(new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+        // UTF-8 BOM so Excel opens ₹ and Marathi/Hindi characters cleanly
+        const url = URL.createObjectURL(new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
         const a = document.createElement("a");
         a.href = url;
         a.download = `voicebill-earnings-${activeReportRange}-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -5500,7 +6642,13 @@
       }
 
       function renderMenu() {
-        const categories = ["All", ...new Set(menuDatabase.map(m => m.category || "Other"))];
+        syncCategoriesFromMenu();
+        const usedCats = new Set(menuDatabase.filter(m => m.available !== false).map(m => m.category || "Other"));
+        const orderedCats = menuCategories.filter(c => usedCats.has(c));
+        for (const c of usedCats) {
+          if (!orderedCats.includes(c)) orderedCats.push(c);
+        }
+        const categories = ["All", ...orderedCats];
         if (!categories.includes(selectedCategory)) selectedCategory = "All";
         document.getElementById("categoryTabs").innerHTML = categories.map(cat =>
           `<button type="button" class="cat-tab ${cat === selectedCategory ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
@@ -5508,6 +6656,7 @@
 
         const q = document.getElementById("menuSearchInput").value.trim().toLowerCase();
         const filtered = menuDatabase.filter(item => {
+          if (item.available === false) return false;
           if (selectedCategory !== "All" && (item.category || "Other") !== selectedCategory) return false;
           if (!q) return true;
           return item.name.toLowerCase().includes(q) || (item.aliases || []).some(a => a.toLowerCase().includes(q));
@@ -5652,17 +6801,184 @@
         feed.scrollTop = feed.scrollHeight;
       }
 
+      function populateCategorySelects() {
+        syncCategoriesFromMenu();
+        const catSel = document.getElementById("newDishCategory");
+        if (catSel) {
+          const prev = catSel.value;
+          catSel.innerHTML = menuCategories
+            .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+            .join("");
+          if (menuCategories.includes(prev)) catSel.value = prev;
+        }
+        const filterSel = document.getElementById("menuMgrCatFilter");
+        if (filterSel) {
+          const prevF = filterSel.value || "All";
+          filterSel.innerHTML = `<option value="All">All Categories</option>` +
+            menuCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+          filterSel.value = (prevF === "All" || menuCategories.includes(prevF)) ? prevF : "All";
+        }
+        const ic = document.getElementById("mgrItemsCount");
+        const cc = document.getElementById("mgrCatsCount");
+        if (ic) ic.textContent = String(menuDatabase.length);
+        if (cc) cc.textContent = String(menuCategories.length);
+      }
+
+      function switchMenuMgrTab(tab) {
+        activeMenuMgrTab = tab === "categories" ? "categories" : "items";
+        const isItems = activeMenuMgrTab === "items";
+        document.getElementById("mgrTabItemsBtn").classList.toggle("active", isItems);
+        document.getElementById("mgrTabItemsBtn").setAttribute("aria-selected", String(isItems));
+        document.getElementById("mgrTabCatsBtn").classList.toggle("active", !isItems);
+        document.getElementById("mgrTabCatsBtn").setAttribute("aria-selected", String(!isItems));
+        document.getElementById("mgrPaneItems").style.display = isItems ? "flex" : "none";
+        document.getElementById("mgrPaneCats").style.display = isItems ? "none" : "flex";
+        if (isItems) renderMenuManagerList();
+        else renderCategoryManagerList();
+      }
+
+      function resetDishForm() {
+        const form = document.getElementById("addMenuItemForm");
+        if (form) {
+          form.reset();
+          form.classList.remove("editing");
+        }
+        document.getElementById("editDishId").value = "";
+        document.getElementById("newDishUnit").value = "plate";
+        document.getElementById("newDishAvailable").checked = true;
+        document.getElementById("dishFormTitle").textContent = "➕ Add New Dish";
+        document.getElementById("dishEditBadge").style.display = "none";
+        document.getElementById("saveDishSubmitBtn").textContent = "+ Add Dish";
+        document.getElementById("cancelDishEditBtn").style.display = "none";
+        populateCategorySelects();
+      }
+
+      function startEditDish(id) {
+        const item = menuDatabase.find(i => i.id === Number(id));
+        if (!item) return;
+        populateCategorySelects();
+        document.getElementById("editDishId").value = String(item.id);
+        document.getElementById("newDishName").value = item.name || "";
+        document.getElementById("newDishCategory").value = menuCategories.includes(item.category) ? item.category : menuCategories[0];
+        document.getElementById("newDishPrice").value = String(item.price);
+        document.getElementById("newDishUnit").value = item.unit || "plate";
+        document.getElementById("newDishAliases").value = (item.aliases || []).join(", ");
+        document.getElementById("newDishAvailable").checked = item.available !== false;
+        const form = document.getElementById("addMenuItemForm");
+        form.classList.add("editing");
+        document.getElementById("dishFormTitle").textContent = `✏️ Edit: ${item.name}`;
+        document.getElementById("dishEditBadge").style.display = "inline-block";
+        document.getElementById("saveDishSubmitBtn").textContent = "💾 Update Dish";
+        document.getElementById("cancelDishEditBtn").style.display = "inline-flex";
+        form.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+        document.getElementById("newDishName").focus();
+      }
+
+      function resetCategoryForm() {
+        const form = document.getElementById("addCategoryForm");
+        if (form) {
+          form.reset();
+          form.classList.remove("editing");
+        }
+        document.getElementById("editCategoryOldName").value = "";
+        document.getElementById("catFormTitle").textContent = "➕ Add New Category";
+        document.getElementById("catEditBadge").style.display = "none";
+        document.getElementById("saveCatSubmitBtn").textContent = "+ Add Category";
+        document.getElementById("cancelCatEditBtn").style.display = "none";
+      }
+
+      function startEditCategory(catName) {
+        if (!menuCategories.includes(catName)) return;
+        document.getElementById("editCategoryOldName").value = catName;
+        document.getElementById("newCategoryName").value = catName;
+        const form = document.getElementById("addCategoryForm");
+        form.classList.add("editing");
+        document.getElementById("catFormTitle").textContent = `✏️ Rename: ${catName}`;
+        document.getElementById("catEditBadge").style.display = "inline-block";
+        document.getElementById("saveCatSubmitBtn").textContent = "💾 Rename";
+        document.getElementById("cancelCatEditBtn").style.display = "inline-flex";
+        form.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+        document.getElementById("newCategoryName").focus();
+      }
+
       function renderMenuManagerList() {
-        document.getElementById("menuManagerList").innerHTML = menuDatabase.map(item => `
-          <div class="modal-list-item">
-            <div>
-              <strong>${escapeHtml(item.name)}</strong>
-              <span style="color:var(--accent-hover); font-weight:700; margin-left:6px;">₹${item.price}</span>
-              <span style="color:var(--muted); font-size:0.76rem;"> / ${escapeHtml(item.unit)}</span>
-              ${item.aliases?.length ? `<div style="font-size:0.72rem; color:var(--muted);">Aliases: ${escapeHtml(item.aliases.join(", "))}</div>` : ""}
-            </div>
-            <button type="button" class="del-row-btn" data-menu-del="${item.id}">🗑</button>
-          </div>`).join("");
+        populateCategorySelects();
+        const q = (document.getElementById("menuMgrSearch")?.value || "").trim().toLowerCase();
+        const catF = document.getElementById("menuMgrCatFilter")?.value || "All";
+        const filtered = menuDatabase.filter(item => {
+          if (catF !== "All" && (item.category || "Other") !== catF) return false;
+          if (!q) return true;
+          return item.name.toLowerCase().includes(q)
+            || (item.category || "").toLowerCase().includes(q)
+            || (item.aliases || []).some(a => a.toLowerCase().includes(q));
+        });
+        document.getElementById("menuManagerList").innerHTML = filtered.length === 0
+          ? `<div class="conv-empty">No dishes match your filter.</div>`
+          : filtered.map(item => {
+            const isAvail = item.available !== false;
+            return `
+              <div class="modal-list-item ${isAvail ? "" : "unavailable"}">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; flex-wrap:wrap; gap:2px;">
+                    <strong>${escapeHtml(item.name)}</strong>
+                    <span style="color:var(--accent-hover); font-weight:800; margin-left:6px;">₹${item.price}</span>
+                    <span style="color:var(--muted); font-size:0.75rem;"> / ${escapeHtml(item.unit)}</span>
+                    <span class="mgr-cat-pill">${escapeHtml(item.category || "Other")}</span>
+                    ${!isAvail ? `<span class="mgr-off-pill">Off</span>` : ""}
+                  </div>
+                  ${item.aliases?.length ? `<div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">Aliases: ${escapeHtml(item.aliases.join(", "))}</div>` : ""}
+                </div>
+                <div class="mgr-actions">
+                  <button type="button" class="mgr-icon-btn ${isAvail ? "" : "off"}" data-menu-toggle="${item.id}" title="${isAvail ? "Hide from menu (Out of stock)" : "Show on menu (Available)"}">${isAvail ? "👁" : "🚫"}</button>
+                  <button type="button" class="mgr-icon-btn edit" data-menu-edit="${item.id}" title="Edit dish & price">✏️</button>
+                  <button type="button" class="mgr-icon-btn del" data-menu-del="${item.id}" title="Delete dish">🗑</button>
+                </div>
+              </div>`;
+          }).join("");
+      }
+
+      function renderCategoryManagerList() {
+        populateCategorySelects();
+        const counts = new Map();
+        for (const item of menuDatabase) {
+          const c = item.category || "Other";
+          counts.set(c, (counts.get(c) || 0) + 1);
+        }
+        document.getElementById("categoryManagerList").innerHTML = menuCategories.map((cat, idx) => {
+          const count = counts.get(cat) || 0;
+          const isDelOpen = pendingDeleteCategory === cat;
+          const otherCats = menuCategories.filter(c => c !== cat);
+          const safeCatAttr = escapeHtml(cat);
+          return `
+            <div class="modal-list-item" style="flex-direction:column; align-items:stretch; gap:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div style="min-width:0;">
+                  <strong>${escapeHtml(cat)}</strong>
+                  <span class="mgr-cat-pill">${count} ${count === 1 ? "dish" : "dishes"}</span>
+                </div>
+                <div class="mgr-actions">
+                  <button type="button" class="mgr-icon-btn" data-cat-move="${idx}" data-dir="-1" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
+                  <button type="button" class="mgr-icon-btn" data-cat-move="${idx}" data-dir="1" title="Move down" ${idx === menuCategories.length - 1 ? "disabled" : ""}>↓</button>
+                  <button type="button" class="mgr-icon-btn edit" data-cat-edit="${safeCatAttr}" title="Rename category">✏️</button>
+                  <button type="button" class="mgr-icon-btn del" data-cat-del="${safeCatAttr}" title="Delete category">🗑</button>
+                </div>
+              </div>
+              ${isDelOpen ? `
+                <div class="cat-del-panel">
+                  <div><strong>"${escapeHtml(cat)}"</strong> has <strong>${count}</strong> ${count === 1 ? "dish" : "dishes"}. Choose what to do:</div>
+                  <div class="cat-del-actions">
+                    <select id="catMoveTargetSelect">
+                      ${otherCats.length
+                        ? otherCats.map(oc => `<option value="${escapeHtml(oc)}">Move to: ${escapeHtml(oc)}</option>`).join("")
+                        : `<option value="General">Move to: General</option>`}
+                    </select>
+                    <button type="button" class="btn btn-print" style="padding:6px 10px; font-size:0.76rem;" data-cat-confirm-move="${safeCatAttr}">Move &amp; Delete</button>
+                    <button type="button" class="btn btn-danger-soft" style="padding:6px 10px; font-size:0.76rem;" data-cat-confirm-wipe="${safeCatAttr}">Delete All Dishes</button>
+                    <button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.76rem;" data-cat-cancel-del="1">Cancel</button>
+                  </div>
+                </div>` : ""}
+            </div>`;
+        }).join("");
       }
 
       function renderHistoryList() {
@@ -5786,7 +7102,7 @@
         const btn = e.target.closest("[data-mqt-key]");
         if (!btn) return;
         switchTable(btn.dataset.mqtKey, false);
-        playCue("start");
+        if (!settings.ttsEnabled) playCue("start");
       });
 
       // Inline "Just Added" quick-adjust buttons on Mic screen
@@ -5964,43 +7280,223 @@
       const openModal = id => document.getElementById(id).classList.add("open");
       const closeModal = id => document.getElementById(id).classList.remove("open");
       document.getElementById("helpBtn").addEventListener("click", () => openModal("helpModal"));
-      document.getElementById("menuMgrBtn").addEventListener("click", () => { renderMenuManagerList(); openModal("menuModal"); });
+      document.getElementById("menuMgrBtn").addEventListener("click", () => {
+        pendingDeleteCategory = null;
+        resetDishForm();
+        resetCategoryForm();
+        switchMenuMgrTab(activeMenuMgrTab);
+        openModal("menuModal");
+      });
+      document.querySelectorAll("[data-mgr-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchMenuMgrTab(btn.dataset.mgrTab));
+      });
+      document.getElementById("menuMgrSearch").addEventListener("input", renderMenuManagerList);
+      document.getElementById("menuMgrCatFilter").addEventListener("change", renderMenuManagerList);
+      document.getElementById("cancelDishEditBtn").addEventListener("click", resetDishForm);
+      document.getElementById("cancelCatEditBtn").addEventListener("click", resetCategoryForm);
       document.getElementById("historyBtn").addEventListener("click", () => { renderHistoryList(); openModal("historyModal"); });
       document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.close)));
       document.querySelectorAll(".overlay").forEach(ov => ov.addEventListener("click", e => { if (e.target === ov) ov.classList.remove("open"); }));
 
       document.getElementById("addMenuItemForm").addEventListener("submit", e => {
         e.preventDefault();
-        const name = document.getElementById("newDishName").value.trim();
+        const editId = document.getElementById("editDishId").value;
+        const name = document.getElementById("newDishName").value.trim().slice(0, 60);
         const price = parseFloat(document.getElementById("newDishPrice").value);
-        if (!name || isNaN(price) || price <= 0) return;
-        const nextId = menuDatabase.reduce((m, i) => Math.max(m, i.id), 0) + 1;
-        menuDatabase.push({
-          id: nextId, name,
-          category: document.getElementById("newDishCategory").value,
-          unit: document.getElementById("newDishUnit").value.trim() || "plate",
-          price: round2(price),
-          aliases: document.getElementById("newDishAliases").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
-        });
-        saveAll();
-        renderMenu();
-        renderMenuManagerList();
-        e.target.reset();
-        document.getElementById("newDishUnit").value = "plate";
-        showToast(`Added "${name}"`, "success");
+        const category = (document.getElementById("newDishCategory").value || menuCategories[0] || "General").trim().slice(0, 40);
+        const unit = (document.getElementById("newDishUnit").value.trim() || "plate").slice(0, 20);
+        const aliases = document.getElementById("newDishAliases").value
+          .split(",")
+          .map(s => s.trim().toLowerCase().slice(0, 40))
+          .filter(Boolean)
+          .slice(0, 15);
+        const available = document.getElementById("newDishAvailable").checked;
+        if (!name || isNaN(price) || price <= 0) {
+          showToast("Enter valid dish name and price (> 0)", "warn");
+          return;
+        }
+        if (!menuCategories.includes(category)) menuCategories.push(category);
+
+        if (editId) {
+          const item = menuDatabase.find(i => i.id === Number(editId));
+          if (!item) return;
+          item.name = name;
+          item.category = category;
+          item.unit = unit;
+          item.price = round2(price);
+          item.aliases = aliases;
+          item.available = available;
+          saveAll();
+          renderMenu();
+          resetDishForm();
+          renderMenuManagerList();
+          showToast(`Updated "${name}" (₹${item.price})`, "success");
+        } else {
+          const nextId = menuDatabase.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+          menuDatabase.push({
+            id: nextId,
+            name,
+            category,
+            unit,
+            price: round2(price),
+            aliases,
+            available
+          });
+          saveAll();
+          renderMenu();
+          resetDishForm();
+          renderMenuManagerList();
+          showToast(`Added "${name}" (₹${round2(price)})`, "success");
+        }
       });
 
       document.getElementById("menuManagerList").addEventListener("click", e => {
+        const editBtn = e.target.closest("[data-menu-edit]");
+        if (editBtn) {
+          startEditDish(editBtn.dataset.menuEdit);
+          return;
+        }
+        const toggleBtn = e.target.closest("[data-menu-toggle]");
+        if (toggleBtn) {
+          const item = menuDatabase.find(i => i.id === Number(toggleBtn.dataset.menuToggle));
+          if (!item) return;
+          item.available = item.available === false ? true : false;
+          saveAll(); renderMenu(); renderMenuManagerList();
+          showToast(`${item.name} ${item.available ? "enabled on menu" : "hidden (out of stock)"}`, "info");
+          return;
+        }
         const d = e.target.closest("[data-menu-del]");
         if (!d) return;
-        menuDatabase = menuDatabase.filter(i => i.id !== Number(d.dataset.menuDel));
+        const id = Number(d.dataset.menuDel);
+        const item = menuDatabase.find(i => i.id === id);
+        if (!item) return;
+        if (typeof confirm === "function" && !confirm(`Delete "${item.name}" from the menu?`)) return;
+        menuDatabase = menuDatabase.filter(i => i.id !== id);
+        if (document.getElementById("editDishId").value === String(id)) resetDishForm();
         saveAll(); renderMenu(); renderMenuManagerList();
+        showToast(`Deleted "${item.name}"`, "info");
+      });
+
+      document.getElementById("addCategoryForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const oldName = document.getElementById("editCategoryOldName").value;
+        const newName = document.getElementById("newCategoryName").value.trim().slice(0, 40);
+        if (!newName) return;
+        const dup = menuCategories.find(c => c.toLowerCase() === newName.toLowerCase() && c !== oldName);
+        if (dup) {
+          showToast(`Category "${dup}" already exists`, "warn");
+          return;
+        }
+        if (oldName) {
+          const idx = menuCategories.indexOf(oldName);
+          if (idx === -1) return;
+          menuCategories[idx] = newName;
+          menuDatabase.forEach(item => {
+            if ((item.category || "Other") === oldName) item.category = newName;
+          });
+          if (selectedCategory === oldName) selectedCategory = newName;
+          if (pendingDeleteCategory === oldName) pendingDeleteCategory = null;
+          saveAll();
+          renderMenu();
+          resetCategoryForm();
+          renderCategoryManagerList();
+          showToast(`Renamed "${oldName}" → "${newName}"`, "success");
+        } else {
+          menuCategories.push(newName);
+          saveAll();
+          renderMenu();
+          resetCategoryForm();
+          renderCategoryManagerList();
+          showToast(`Added category "${newName}"`, "success");
+        }
+      });
+
+      document.getElementById("categoryManagerList").addEventListener("click", e => {
+        const moveBtn = e.target.closest("[data-cat-move]");
+        if (moveBtn) {
+          const idx = Number(moveBtn.dataset.catMove);
+          const dir = Number(moveBtn.dataset.dir);
+          const target = idx + dir;
+          if (target < 0 || target >= menuCategories.length) return;
+          const tmp = menuCategories[idx];
+          menuCategories[idx] = menuCategories[target];
+          menuCategories[target] = tmp;
+          saveAll(); renderMenu(); renderCategoryManagerList();
+          return;
+        }
+        const editBtn = e.target.closest("[data-cat-edit]");
+        if (editBtn) {
+          pendingDeleteCategory = null;
+          startEditCategory(editBtn.dataset.catEdit);
+          renderCategoryManagerList();
+          return;
+        }
+        const delBtn = e.target.closest("[data-cat-del]");
+        if (delBtn) {
+          const cat = delBtn.dataset.catDel;
+          const count = menuDatabase.filter(i => (i.category || "Other") === cat).length;
+          if (count === 0) {
+            if (typeof confirm === "function" && !confirm(`Delete empty category "${cat}"?`)) return;
+            menuCategories = menuCategories.filter(c => c !== cat);
+            if (menuCategories.length === 0) menuCategories.push("General");
+            if (selectedCategory === cat) selectedCategory = "All";
+            if (document.getElementById("editCategoryOldName").value === cat) resetCategoryForm();
+            pendingDeleteCategory = null;
+            saveAll(); renderMenu(); renderCategoryManagerList();
+            showToast(`Deleted category "${cat}"`, "info");
+          } else {
+            pendingDeleteCategory = pendingDeleteCategory === cat ? null : cat;
+            renderCategoryManagerList();
+          }
+          return;
+        }
+        const moveConfirm = e.target.closest("[data-cat-confirm-move]");
+        if (moveConfirm) {
+          const cat = moveConfirm.dataset.catConfirmMove;
+          const sel = document.getElementById("catMoveTargetSelect");
+          const targetCat = (sel && sel.value) || "General";
+          if (!menuCategories.includes(targetCat)) menuCategories.push(targetCat);
+          menuDatabase.forEach(item => {
+            if ((item.category || "Other") === cat) item.category = targetCat;
+          });
+          menuCategories = menuCategories.filter(c => c !== cat);
+          if (selectedCategory === cat) selectedCategory = targetCat;
+          if (document.getElementById("editCategoryOldName").value === cat) resetCategoryForm();
+          pendingDeleteCategory = null;
+          saveAll(); renderMenu(); renderCategoryManagerList();
+          showToast(`Moved dishes to "${targetCat}" & deleted "${cat}"`, "success");
+          return;
+        }
+        const wipeConfirm = e.target.closest("[data-cat-confirm-wipe]");
+        if (wipeConfirm) {
+          const cat = wipeConfirm.dataset.catConfirmWipe;
+          const count = menuDatabase.filter(i => (i.category || "Other") === cat).length;
+          if (typeof confirm === "function" && !confirm(`Delete "${cat}" AND all ${count} dishes inside it?`)) return;
+          menuDatabase = menuDatabase.filter(i => (i.category || "Other") !== cat);
+          menuCategories = menuCategories.filter(c => c !== cat);
+          if (menuCategories.length === 0) menuCategories.push("General");
+          if (selectedCategory === cat) selectedCategory = "All";
+          if (document.getElementById("editCategoryOldName").value === cat) resetCategoryForm();
+          pendingDeleteCategory = null;
+          saveAll(); renderMenu(); renderCategoryManagerList();
+          showToast(`Deleted "${cat}" and ${count} dishes`, "info");
+          return;
+        }
+        if (e.target.closest("[data-cat-cancel-del]")) {
+          pendingDeleteCategory = null;
+          renderCategoryManagerList();
+        }
       });
 
       document.getElementById("resetMenuBtn").addEventListener("click", () => {
+        if (typeof confirm === "function" && !confirm("Restore default menu & categories? Your custom dishes and prices will be replaced.")) return;
         menuDatabase = JSON.parse(JSON.stringify(DEFAULT_MENU));
-        saveAll(); renderMenu(); renderMenuManagerList();
-        showToast("Default menu restored");
+        menuCategories = [...DEFAULT_CATEGORIES];
+        pendingDeleteCategory = null;
+        resetDishForm();
+        resetCategoryForm();
+        saveAll(); renderMenu(); renderMenuManagerList(); renderCategoryManagerList();
+        showToast("Default menu & categories restored");
       });
 
       document.getElementById("historyList").addEventListener("click", e => {
@@ -6031,9 +7527,60 @@
         billsHistory = []; saveAll(); renderHistoryList(); updateHistoryBadge(); showToast("History cleared");
       });
 
-      // Auth, Hotel Profile & Master JSON event listeners
+      // Auth, Hotel Profile, Logo Upload & Master JSON event listeners
       document.getElementById("authTabLogin").addEventListener("click", () => setAuthMode("login"));
       document.getElementById("authTabSignup").addEventListener("click", () => setAuthMode("signup"));
+
+      document.getElementById("authLogoInput").addEventListener("change", async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await resizeLogoFileToDataUrl(file);
+          pendingAuthLogoDataUrl = dataUrl;
+          renderLogoInto(document.getElementById("authLogoPreview"), dataUrl, "🎙️");
+          renderLogoInto(document.getElementById("authBrandLogo"), dataUrl, "🎙️");
+          document.getElementById("authLogoRemoveBtn").style.display = "inline-flex";
+          showToast("Logo ready! It will be saved with your account.", "success");
+        } catch (err) {
+          showAuthError(err.message || "Could not load logo image.");
+        }
+        e.target.value = "";
+      });
+      document.getElementById("authLogoRemoveBtn").addEventListener("click", () => {
+        pendingAuthLogoDataUrl = "";
+        hotelProfile.logoDataUrl = "";
+        renderLogoInto(document.getElementById("authLogoPreview"), "", "🎙️");
+        document.getElementById("authLogoRemoveBtn").style.display = "none";
+        saveAll();
+        applyHotelProfileToUI();
+      });
+
+      document.getElementById("profLogoInput").addEventListener("change", async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await resizeLogoFileToDataUrl(file);
+          pendingProfileLogoDataUrl = dataUrl;
+          renderLogoInto(document.getElementById("profLogoPreview"), dataUrl, "🤖");
+          document.getElementById("profLogoRemoveBtn").style.display = "inline-flex";
+          showToast("Logo selected! Click Save & Continue to apply.", "success");
+        } catch (err) {
+          showToast(err.message || "Could not load logo image.", "warn");
+        }
+        e.target.value = "";
+      });
+      document.getElementById("profLogoRemoveBtn").addEventListener("click", () => {
+        pendingProfileLogoDataUrl = "";
+        renderLogoInto(document.getElementById("profLogoPreview"), "", "🤖");
+        document.getElementById("profLogoRemoveBtn").style.display = "none";
+        showToast("Logo cleared. Click Save & Continue to confirm.", "info");
+      });
+
+      document.getElementById("downloadAccountsJsonBtn").addEventListener("click", () => {
+        const payload = buildAccountsJsonPayload();
+        downloadJsonObject(payload, `voicebill-accounts-${new Date().toISOString().slice(0, 10)}.json`);
+        showToast(`Downloaded ${payload.accounts.length} account(s) JSON`, "success");
+      });
 
       document.getElementById("authForm").addEventListener("submit", async e => {
         e.preventDefault();
@@ -6051,38 +7598,54 @@
             showAuthError("Please enter the owner / cashier name.");
             return;
           }
+          const exists = userAccounts.find(a => a.email.toLowerCase() === email);
+          if (exists) {
+            showAuthError("An account with this email/username already exists. Switch to Login.");
+            return;
+          }
           const pwHash = await hashPassword(password);
-          userAccount = {
+          const nowIso = new Date().toISOString();
+          const newAcc = {
+            id: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             ownerName,
             email,
             phone,
             passwordHash: pwHash,
-            createdAt: new Date().toISOString(),
+            createdAt: nowIso,
+            updatedAt: nowIso,
             profileCompleted: false
           };
+          userAccounts.push(newAcc);
+          userAccount = newAcc;
           if (!hotelProfile.phone && phone) hotelProfile.phone = phone;
-          authSession = { loggedIn: true, email, loggedInAt: new Date().toISOString() };
+          if (pendingAuthLogoDataUrl && isSafeLogoDataUrl(pendingAuthLogoDataUrl)) {
+            hotelProfile.logoDataUrl = pendingAuthLogoDataUrl;
+          }
+          pendingAuthLogoDataUrl = "";
+          authSession = { loggedIn: true, email, loggedInAt: nowIso };
           failedLoginAttempts = 0;
           loginLockedUntil = 0;
           saveAll();
           persistJsonDatabase(false);
           resetIdleTimer();
+          enableBackLogoutGuard();
           document.getElementById("authOverlay").classList.remove("open");
           document.getElementById("authPassword").value = "";
           applyHotelProfileToUI();
           openProfileModal(true);
-          showToast("Account created! Complete your hotel info.", "success");
+          showToast("Account saved in JSON! Complete your hotel info.", "success");
         } else {
           if (Date.now() < loginLockedUntil) {
             const waitSec = Math.ceil((loginLockedUntil - Date.now()) / 1000);
             showAuthError(`Too many failed attempts. Please wait ${waitSec}s and try again.`);
             return;
           }
-          if (!userAccount) {
+          if (!userAccounts.length) {
             showAuthError("No account found on this device yet. Switch to Create Account.");
             return;
           }
-          const match = userAccount.email.toLowerCase() === email && await verifyPassword(password, userAccount.passwordHash);
+          const targetAcc = userAccounts.find(a => a.email.toLowerCase() === email);
+          const match = targetAcc && await verifyPassword(password, targetAcc.passwordHash);
           if (!match) {
             failedLoginAttempts++;
             if (failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
@@ -6095,14 +7658,17 @@
             return;
           }
           // Upgrade legacy hash transparently to salted PBKDF2 on successful login
-          if (!String(userAccount.passwordHash).startsWith("pbkdf2$")) {
-            userAccount.passwordHash = await hashPassword(password);
+          if (!String(targetAcc.passwordHash).startsWith("pbkdf2$")) {
+            targetAcc.passwordHash = await hashPassword(password);
+            targetAcc.updatedAt = new Date().toISOString();
           }
+          userAccount = targetAcc;
           failedLoginAttempts = 0;
           loginLockedUntil = 0;
           authSession = { loggedIn: true, email, loggedInAt: new Date().toISOString() };
           saveAll();
           resetIdleTimer();
+          enableBackLogoutGuard();
           document.getElementById("authOverlay").classList.remove("open");
           document.getElementById("authPassword").value = "";
           applyHotelProfileToUI();
@@ -6124,17 +7690,32 @@
           return;
         }
         if (userAccount) {
-          userAccount.ownerName = ownerName;
           const newEmail = document.getElementById("profEmail").value.trim().toLowerCase();
-          if (newEmail) userAccount.email = newEmail;
+          if (newEmail && newEmail !== userAccount.email.toLowerCase()) {
+            const clash = userAccounts.find(a => a !== userAccount && a.email.toLowerCase() === newEmail);
+            if (clash) {
+              showToast(`Account ID "${newEmail}" already exists`, "warn");
+              return;
+            }
+            userAccount.email = newEmail;
+          }
+          userAccount.ownerName = ownerName;
           userAccount.phone = document.getElementById("profPhone").value.trim();
           const newPw = document.getElementById("profNewPassword").value;
           if (newPw && newPw.length >= 4) {
             userAccount.passwordHash = await hashPassword(newPw);
           }
           userAccount.profileCompleted = true;
+          userAccount.updatedAt = new Date().toISOString();
+          const accIdx = userAccounts.findIndex(a => a.id && userAccount.id ? a.id === userAccount.id : a === userAccount);
+          if (accIdx === -1) userAccounts.push(userAccount);
+          else userAccounts[accIdx] = userAccount;
           if (authSession) authSession.email = userAccount.email;
         }
+        const resolvedLogo = pendingProfileLogoDataUrl === null
+          ? (isSafeLogoDataUrl(hotelProfile.logoDataUrl) ? hotelProfile.logoDataUrl : "")
+          : (pendingProfileLogoDataUrl && isSafeLogoDataUrl(pendingProfileLogoDataUrl) ? pendingProfileLogoDataUrl : "");
+        pendingProfileLogoDataUrl = null;
         hotelProfile = {
           hotelName,
           tagline: document.getElementById("profTagline").value.trim(),
@@ -6147,6 +7728,7 @@
           billPrefix: document.getElementById("profBillPrefix").value,
           footerMessage: document.getElementById("profFooter").value.trim() || "Thank you for dining with us!",
           autoDownloadJson: document.getElementById("profAutoJson").checked,
+          logoDataUrl: resolvedLogo,
           updatedAt: new Date().toISOString()
         };
         settings.hotelName = hotelName;
@@ -6155,7 +7737,7 @@
         persistJsonDatabase(false);
         renderAll();
         closeModal("profileModal");
-        showToast("Hotel profile saved!", "success");
+        showToast("Hotel profile & logo saved!", "success");
       });
 
       const openJsonViewer = () => {
@@ -6213,8 +7795,40 @@
                 billPrefix: String(hp.billPrefix ?? "INV-").slice(0, 10),
                 footerMessage: String(hp.footerMessage || "Thank you for dining with us!").slice(0, 120),
                 autoDownloadJson: Boolean(hp.autoDownloadJson),
+                logoDataUrl: isSafeLogoDataUrl(hp.logoDataUrl) ? hp.logoDataUrl : (isSafeLogoDataUrl(hotelProfile.logoDataUrl) ? hotelProfile.logoDataUrl : ""),
                 updatedAt: new Date().toISOString()
               });
+            }
+            if (Array.isArray(data.accounts) && data.accounts.length) {
+              const validAccounts = data.accounts
+                .filter(a => a && typeof a.email === "string" && a.email.trim() && typeof a.passwordHash === "string" && a.passwordHash.length >= 16)
+                .map((a, idx) => ({
+                  id: String(a.id || `acc_${Date.now()}_${idx}`).slice(0, 64),
+                  ownerName: String(a.ownerName || "Owner").slice(0, 80),
+                  email: a.email.trim().toLowerCase().slice(0, 120),
+                  phone: String(a.phone || "").slice(0, 30),
+                  passwordHash: String(a.passwordHash).slice(0, 260),
+                  profileCompleted: Boolean(a.profileCompleted),
+                  createdAt: a.createdAt || new Date().toISOString(),
+                  updatedAt: a.updatedAt || new Date().toISOString()
+                }));
+              if (validAccounts.length) {
+                const seenEmails = new Set();
+                userAccounts = validAccounts.filter(a => {
+                  if (seenEmails.has(a.email)) return false;
+                  seenEmails.add(a.email);
+                  return true;
+                });
+                if (authSession?.email) {
+                  const matched = userAccounts.find(a => a.email === authSession.email.toLowerCase());
+                  if (matched) userAccount = matched;
+                } else if (!userAccount) {
+                  userAccount = userAccounts[0];
+                }
+              }
+            }
+            if (Array.isArray(data.categories) && data.categories.length) {
+              menuCategories = [...new Set(data.categories.map(c => String(c || "").trim().slice(0, 40)).filter(Boolean))];
             }
             if (Array.isArray(data.menu) && data.menu.length) {
               menuDatabase = data.menu
@@ -6225,8 +7839,10 @@
                   category: String(i.category || "Menu").slice(0, 40),
                   unit: String(i.unit || "plate").slice(0, 20),
                   price: round2(Number(i.price)),
-                  aliases: Array.isArray(i.aliases) ? i.aliases.map(a => String(a).slice(0, 40)).slice(0, 15) : []
+                  aliases: Array.isArray(i.aliases) ? i.aliases.map(a => String(a).slice(0, 40)).slice(0, 15) : [],
+                  available: i.available !== false
                 }));
+              syncCategoriesFromMenu();
             }
             if (Array.isArray(data.finalBills)) {
               billsHistory = data.finalBills.filter(b => b && typeof b === "object" && Array.isArray(b.items));
@@ -6347,8 +7963,118 @@
       });
       document.getElementById("applyCustomDateBtn").addEventListener("click", renderReportsModal);
       document.getElementById("printReportBtn").addEventListener("click", printThermalReport);
+      document.getElementById("exportReportPdfBtn").addEventListener("click", exportReportPdf);
+      document.getElementById("exportReportExcelBtn").addEventListener("click", exportReportExcel);
       document.getElementById("exportReportCsvBtn").addEventListener("click", exportReportCsv);
       document.getElementById("exportReportJsonBtn").addEventListener("click", exportReportJson);
+
+      // ================= BACK BUTTON & URL LEAVE LOGOUT GUARD =================
+      let allowHistoryExit = false;
+      function enableBackLogoutGuard() {
+        try {
+          if (authSession && authSession.loggedIn && userAccount) {
+            if (!history.state || !history.state.vbGuard) {
+              history.pushState({ vbGuard: true }, "", location.href);
+            }
+          }
+        } catch {}
+      }
+
+      window.addEventListener("popstate", () => {
+        if (allowHistoryExit) {
+          allowHistoryExit = false;
+          return;
+        }
+        if (authSession && authSession.loggedIn && userAccount) {
+          // Close any open modal first on mobile Back instead of immediately prompting logout
+          const openOverlay = document.querySelector(".overlay.open, .tp-overlay.open");
+          if (openOverlay && openOverlay.id !== "exitLogoutModal") {
+            if (!(userAccount && !userAccount.profileCompleted && openOverlay.id === "profileModal")) {
+              openOverlay.classList.remove("open");
+              enableBackLogoutGuard();
+              return;
+            }
+          }
+          // Re-push sentinel & ask user whether to log out before leaving
+          try { history.pushState({ vbGuard: true }, "", location.href); } catch {}
+          document.getElementById("exitLogoutModal").classList.add("open");
+        }
+      });
+
+      window.addEventListener("beforeunload", e => {
+        if (authSession && authSession.loggedIn && userAccount && !allowHistoryExit) {
+          e.preventDefault();
+          e.returnValue = "Do you want to leave or logout from VoiceBill POS?";
+          return e.returnValue;
+        }
+      });
+
+      // Thermal Bill Printing preview modal controls
+      document.getElementById("tpBluetoothBtn").addEventListener("click", () => bluetoothPrintBill(activePreviewBill));
+      document.getElementById("tpDirectPrintBtn").addEventListener("click", () => {
+        applyPrinterSettings();
+        document.body.classList.remove("printing-report", "printing-test", "printing-pdf");
+        window.print();
+      });
+      document.getElementById("tpCloseBtn").addEventListener("click", () => {
+        document.getElementById("thermalPrintModal").classList.remove("open");
+      });
+      document.querySelectorAll("[data-tp-width]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          printerSettings.paperWidth = btn.dataset.tpWidth === "58mm" ? "58mm" : "80mm";
+          saveAll();
+          applyPrinterSettings();
+          document.querySelectorAll("[data-tp-width]").forEach(b => b.classList.toggle("active", b.dataset.tpWidth === printerSettings.paperWidth));
+          renderThermalPreviewCard(activePreviewBill || state);
+          showToast(`Paper set to ${printerSettings.paperWidth}`, "info");
+        });
+      });
+      document.getElementById("tpAutoPrintChk").addEventListener("change", e => {
+        printerSettings.autoPrintFinal = e.target.checked;
+        settings.autoPrint = e.target.checked;
+        saveAll();
+      });
+      document.getElementById("tpRawBtBtn").addEventListener("click", () => {
+        const b = activePreviewBill || state;
+        window.location.href = "rawbt:" + encodeURIComponent(buildEscPosText(b));
+      });
+      document.getElementById("tpShareEscBtn").addEventListener("click", async () => {
+        const txt = buildEscPosText(activePreviewBill || state);
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: `Bill ${formatBillCode((activePreviewBill || state).billNo)}`, text: txt });
+            return;
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("Copied ESC/POS receipt text for printer app", "success");
+        } catch {
+          showToast("Tap Print Bill or RawBT", "warn");
+        }
+      });
+      document.getElementById("tpCopyEscBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(buildEscPosText(activePreviewBill || state));
+          showToast("Copied thermal receipt text!", "success");
+        } catch {
+          showToast("Clipboard unavailable", "warn");
+        }
+      });
+
+      // Exit / Logout confirmation modal buttons
+      document.getElementById("exitStayBtn").addEventListener("click", () => {
+        document.getElementById("exitLogoutModal").classList.remove("open");
+      });
+      document.getElementById("exitDoLogoutBtn").addEventListener("click", () => {
+        document.getElementById("exitLogoutModal").classList.remove("open");
+        doLogout();
+      });
+      document.getElementById("exitLeaveKeepBtn").addEventListener("click", () => {
+        document.getElementById("exitLogoutModal").classList.remove("open");
+        allowHistoryExit = true;
+        history.go(-2);
+      });
 
       // Init
       applyHotelProfileToUI();
@@ -6356,6 +8082,7 @@
       syncMetaInputs();
       renderAll();
       checkAuthOnStartup();
+      enableBackLogoutGuard();
       resetIdleTimer();
       setupRecognition();
     })();

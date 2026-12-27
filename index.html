@@ -2741,19 +2741,19 @@
   </div>
 
   <!-- BACK BUTTON / LEAVE LOGOUT CONFIRMATION MODAL -->
-  <div id="exitLogoutModal" class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="exitLogoutTitle">
+  <div id="exitLogoutModal" class="overlay no-print" style="z-index:280;" role="dialog" aria-modal="true" aria-labelledby="exitLogoutTitle">
     <div class="modal" style="max-width:380px;">
       <div class="modal-header">
         <h3 id="exitLogoutTitle">🚪 Logout Before Leaving?</h3>
       </div>
       <div class="modal-body" style="gap:10px;">
         <p style="font-size:0.86rem; color:var(--text-secondary);">
-          You pressed Back. All bills are saved safely on this device. Would you like to log out before leaving?
+          You are leaving this page. All bills are saved safely on this device. Do you want to log out?
         </p>
         <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
           <button id="exitStayBtn" class="btn btn-print" type="button">Stay in App</button>
-          <button id="exitDoLogoutBtn" class="btn btn-danger-soft" type="button">🚪 Logout</button>
-          <button id="exitLeaveKeepBtn" class="btn btn-ghost" type="button">Leave Without Logout</button>
+          <button id="exitDoLogoutBtn" class="btn btn-danger-soft" type="button">🚪 Yes, Logout</button>
+          <button id="exitLeaveKeepBtn" class="btn btn-ghost" type="button">No, Leave Without Logout</button>
         </div>
       </div>
     </div>
@@ -7970,19 +7970,49 @@
 
       // ================= BACK BUTTON & URL LEAVE LOGOUT GUARD =================
       let allowHistoryExit = false;
-      function enableBackLogoutGuard() {
+      let backGuardActivatedByGesture = false;
+      let allowExitResetTimer = null;
+
+      function getBaseGuardUrl() {
+        return String(location.href || "").split("#")[0];
+      }
+
+      function enableBackLogoutGuard(fromUserGesture = false) {
         try {
-          if (authSession && authSession.loggedIn && userAccount) {
-            if (!history.state || !history.state.vbGuard) {
-              history.pushState({ vbGuard: true }, "", location.href);
+          if (!(authSession && authSession.loggedIn && userAccount)) return;
+          const baseUrl = getBaseGuardUrl();
+          const guardUrl = baseUrl + "#pos";
+          if (!history.state || !history.state.vbGuard) {
+            if (!history.state || !history.state.vbRoot) {
+              history.replaceState({ vbRoot: true }, "", baseUrl);
             }
+            history.pushState({ vbGuard: true }, "", guardUrl);
+          } else if (fromUserGesture && !backGuardActivatedByGesture) {
+            // Re-push once after first real tap so Chrome's History Intervention does not skip our guard!
+            history.replaceState({ vbRoot: true }, "", baseUrl);
+            history.pushState({ vbGuard: true }, "", guardUrl);
           }
+          if (fromUserGesture) backGuardActivatedByGesture = true;
         } catch {}
       }
+
+      // Arm guard on first user interaction (required for reliable Android/Desktop Chrome Back interception)
+      ["pointerdown", "touchstart", "click", "keydown"].forEach(evName => {
+        window.addEventListener(evName, () => {
+          if (!backGuardActivatedByGesture) enableBackLogoutGuard(true);
+        }, { passive: true });
+      });
+
+      // Re-arm after bfcache restore (iPhone Safari & Android Chrome)
+      window.addEventListener("pageshow", () => {
+        allowHistoryExit = false;
+        enableBackLogoutGuard(false);
+      });
 
       window.addEventListener("popstate", () => {
         if (allowHistoryExit) {
           allowHistoryExit = false;
+          clearTimeout(allowExitResetTimer);
           return;
         }
         if (authSession && authSession.loggedIn && userAccount) {
@@ -7991,12 +8021,15 @@
           if (openOverlay && openOverlay.id !== "exitLogoutModal") {
             if (!(userAccount && !userAccount.profileCompleted && openOverlay.id === "profileModal")) {
               openOverlay.classList.remove("open");
-              enableBackLogoutGuard();
+              enableBackLogoutGuard(false);
               return;
             }
           }
-          // Re-push sentinel & ask user whether to log out before leaving
-          try { history.pushState({ vbGuard: true }, "", location.href); } catch {}
+          // Re-push distinct sentinel (#pos) & show custom Logout / Stay prompt
+          try {
+            const baseUrl = getBaseGuardUrl();
+            history.pushState({ vbGuard: true }, "", baseUrl + "#pos");
+          } catch {}
           document.getElementById("exitLogoutModal").classList.add("open");
         }
       });
@@ -8065,15 +8098,22 @@
       // Exit / Logout confirmation modal buttons
       document.getElementById("exitStayBtn").addEventListener("click", () => {
         document.getElementById("exitLogoutModal").classList.remove("open");
+        enableBackLogoutGuard(true);
       });
       document.getElementById("exitDoLogoutBtn").addEventListener("click", () => {
         document.getElementById("exitLogoutModal").classList.remove("open");
+        backGuardActivatedByGesture = false;
         doLogout();
       });
       document.getElementById("exitLeaveKeepBtn").addEventListener("click", () => {
         document.getElementById("exitLogoutModal").classList.remove("open");
         allowHistoryExit = true;
-        history.go(-2);
+        clearTimeout(allowExitResetTimer);
+        allowExitResetTimer = setTimeout(() => { allowHistoryExit = false; }, 600);
+        try {
+          if (history.length > 2) history.go(-2);
+          else history.back();
+        } catch {}
       });
 
       // Init

@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VoiceBill" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <title>VoiceBill POS — Voice Chatbot Billing</title>
   <style>
     :root {
@@ -409,6 +416,127 @@
       margin-bottom: 4px;
     }
 
+    /* ================= 3-LANGUAGE SWITCHER ABOVE MIC ================= */
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      margin-bottom: 12px;
+      align-self: flex-start;
+    }
+    .lang-pill {
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.78rem;
+      font-weight: 700;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .lang-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .lang-pill.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.35);
+    }
+    body.mob-view-voice .lang-switcher {
+      align-self: center;
+      margin-bottom: 0;
+    }
+    body.mob-view-voice .lang-pill { padding: 7px 16px; font-size: 0.82rem; }
+
+    /* ================= QUICK MOBILE TABLE STRIP & LAST-ITEM PILL ================= */
+    .mob-quick-tables {
+      display: none;
+      width: 100%;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+    }
+    .mob-quick-tables::-webkit-scrollbar { display: none; }
+    .mob-qt-btn {
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+    }
+    .mob-qt-btn.status-vacant { border-color: #f87171; background: rgba(239,68,68,0.2); color: #fecaca; }
+    .mob-qt-btn.status-pending { border-color: #fbbf24; background: rgba(245,158,11,0.22); color: #fde68a; }
+    .mob-qt-btn.status-final { border-color: #34d399; background: rgba(16,185,129,0.25); color: #a7f3d0; }
+    .mob-qt-btn.active { box-shadow: 0 0 0 2px #fff; transform: scale(1.04); }
+
+    .last-item-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #ecfdf5;
+      width: 100%;
+    }
+    .last-item-bar.show { display: flex; }
+    .last-item-info { min-width: 0; text-align: left; }
+    .last-item-info small { display: block; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.04em; color: #a7f3d0; }
+    .last-item-info strong { font-size: 0.88rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .last-item-controls { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .li-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+    .li-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.28); }
+    .li-btn.del { background: rgba(239,68,68,0.26); border-color: rgba(252,165,165,0.45); color: #fecaca; font-size: 0.85rem; }
+    .li-qty { min-width: 24px; text-align: center; font-weight: 800; font-size: 0.92rem; }
+
+    .mob-action-row {
+      display: none;
+      gap: 7px;
+      width: 100%;
+      max-width: 360px;
+      justify-content: center;
+    }
+    .mob-act-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border-radius: 11px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.1);
+      color: #f1f5f9;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mob-act-btn:active { transform: scale(0.95); background: rgba(255,255,255,0.22); }
+    .mob-act-btn:disabled { opacity: 0.35; }
+    .mob-act-btn.primary { background: rgba(16,185,129,0.22); border-color: rgba(52,211,153,0.45); color: #a7f3d0; }
+
+    body.mob-view-voice .mob-quick-tables { display: flex; }
+    body.mob-view-voice .mob-action-row { display: flex; }
+    body.mob-view-voice .last-item-bar { max-width: 360px; margin-top: 2px; }
+    body.mob-view-voice .confirm-btn { padding: 10px 16px; font-size: 0.84rem; min-width: 96px; }
+
     /* ================= SPELL/VOICE CONFIRMATION CARD ================= */
     .confirm-card {
       display: none;
@@ -726,6 +854,41 @@
     .bill-header { padding: 15px 18px 13px; background: linear-gradient(180deg, #f8fafc 0%, #fff 100%); border-bottom: 1px dashed var(--border-strong); }
     .bill-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .bill-title-row h2 { font-size: 1.04rem; font-weight: 800; }
+    .bill-title-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .cart-mic-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.3);
+      transition: transform 0.14s, background 0.2s;
+    }
+    .cart-mic-btn:active { transform: scale(0.92); }
+    .cart-mic-btn.listening {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      animation: orb-pulse 1.2s infinite;
+    }
+    .cart-mic-btn.starting { background: #4f46e5; }
+    .cart-mic-btn.speaking { background: #2563eb; }
+    .cart-mic-line {
+      display: none;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .cart-mic-line.show { display: block; }
+    .cart-mic-line.ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+
     .bill-no-chip { font-size: 0.73rem; font-weight: 700; background: var(--indigo-soft); color: var(--indigo); padding: 3px 8px; border-radius: 6px; }
     .bill-date { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
     .print-only-header, .print-meta-line, .print-footer { display: none; }
@@ -1186,9 +1349,9 @@
 
       <div class="topbar-controls">
         <select id="langSelect" class="pill-select" title="Recognition language">
-          <option value="en-IN">🇮🇳 English (IN)</option>
-          <option value="hi-IN">🇮🇳 Hinglish / Hindi</option>
-          <option value="en-US">🇺🇸 English (US)</option>
+          <option value="en-IN">English</option>
+          <option value="hi-IN">हिंदी (Hindi)</option>
+          <option value="mr-IN">मराठी (Marathi)</option>
         </select>
 
         <button id="ttsToggleBtn" class="icon-btn active" type="button" title="Toggle voice replies">
@@ -1223,17 +1386,25 @@
 
       <!-- VOICE CHATBOT HERO (ONLY SCREEN SHOWN ON MOBILE OPEN) -->
       <div id="voiceHero" class="voice-hero">
+        <div id="mobQuickTables" class="mob-quick-tables" aria-label="Quick switch table"></div>
+
         <div id="micPermBanner" class="mic-perm-banner" role="status">
           <span id="micPermText">Allow microphone access once for smooth voice billing.</span>
           <button id="micPermBtn" type="button">Enable Mic</button>
         </div>
 
+        <div id="langSwitcher" class="lang-switcher" role="group" aria-label="Voice language">
+          <button type="button" class="lang-pill active" data-lang="en-IN">English</button>
+          <button type="button" class="lang-pill" data-lang="hi-IN">हिंदी</button>
+          <button type="button" class="lang-pill" data-lang="mr-IN">मराठी</button>
+        </div>
+
         <div class="voice-top-row">
-          <button id="micBtn" class="voice-main-btn" type="button" aria-label="Tap to speak order">
+          <button id="micBtn" class="voice-main-btn" type="button" aria-label="Tap to speak or hold to talk">
             <div class="mic-orb" id="micOrb">🎤</div>
             <div class="voice-btn-copy">
               <strong id="micTitle">Tap to Speak</strong>
-              <small id="micSubtitle">Auto-stops after listening. Say add, update, remove, delete, or cart.</small>
+              <small id="micSubtitle">Tap or hold to talk. Auto-stops after listening.</small>
             </div>
           </button>
 
@@ -1264,13 +1435,31 @@
           <div id="confirmActions" class="confirm-actions"></div>
         </div>
 
+        <div id="lastItemBar" class="last-item-bar" aria-live="polite">
+          <div class="last-item-info">
+            <small id="lastItemLabel">Just added</small>
+            <strong id="lastItemName">—</strong>
+          </div>
+          <div class="last-item-controls">
+            <button type="button" class="li-btn" id="liMinusBtn" aria-label="Decrease">−</button>
+            <span id="liQty" class="li-qty">0</span>
+            <button type="button" class="li-btn" id="liPlusBtn" aria-label="Increase">+</button>
+            <button type="button" class="li-btn del" id="liDelBtn" aria-label="Remove">✕</button>
+          </div>
+        </div>
+
+        <div class="mob-action-row">
+          <button type="button" class="mob-act-btn" id="mobRepeatBtn">+1 Last</button>
+          <button type="button" class="mob-act-btn" id="mobUndoBtn" disabled>↩ Undo</button>
+          <button type="button" class="mob-act-btn" id="mobFinalBillBtn" disabled>🔒 Bill</button>
+          <button type="button" class="mob-act-btn primary" id="mobileDictateToggle">⌨️ Dictate</button>
+        </div>
+
         <div class="mobile-mic-stage-extra">
           <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
             <button id="mobileTablePill" type="button" class="mobile-mini-cart-pill" style="background:rgba(99,102,241,0.22); border-color:rgba(165,180,252,0.45); color:#e0e7ff;">🪑 Table 1</button>
             <button id="mobileCartPill" type="button" class="mobile-mini-cart-pill">🛒 0 items • ₹0</button>
-            <button id="mobileDictateToggle" type="button" class="mobile-mini-cart-pill" style="background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.25); color:#e2e8f0;">⌨️ Dictate</button>
           </div>
-          <div>Try: "Table 1 dal fry" • "Table 2 roti" • "Remove" • "All tables"</div>
         </div>
 
         <div class="chip-strip">
@@ -1333,8 +1522,13 @@
               <h2>🛒 <span id="activeTableTitle">Table 1</span> <span id="tableStatusBadge" class="status-badge vacant">Vacant</span></h2>
               <div id="billDate" class="bill-date"></div>
             </div>
-            <span id="billNoBadge" class="bill-no-chip">#1001</span>
+            <div class="bill-title-right">
+              <span id="billNoBadge" class="bill-no-chip">#1001</span>
+              <button id="cartMicBtn" class="cart-mic-btn no-print" type="button" title="Speak to edit this bill" aria-label="Speak to edit this bill">🎤</button>
+            </div>
           </div>
+
+          <div id="cartMicLine" class="cart-mic-line no-print" aria-live="polite"></div>
 
           <div id="lockedBanner" class="locked-banner no-print">
             <span>🔒</span>
@@ -1999,7 +2193,7 @@
               updateMicUI();
 
               const u = new SpeechSynthesisUtterance(text);
-              u.lang = settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
+              u.lang = settings.lang === "mr-IN" ? "mr-IN" : settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
               u.rate = 1.06;
 
               const finishSpeak = () => {
@@ -2432,13 +2626,107 @@
         return out;
       }
 
+      // Convert Marathi & Hindi (Devanagari script) speech into clean English/Hinglish commands & dish names
+      const DEVANAGARI_DIGITS = { "०": "0", "१": "1", "२": "2", "३": "3", "४": "4", "५": "5", "६": "6", "७": "7", "८": "8", "९": "9" };
+      const DEVANAGARI_MAP = [
+        // Multi-word dishes first (longest match priority!)
+        ["पनीर बटर मसाला", "paneer butter masala"],
+        ["चिकन टिक्का मसाला", "chicken tikka masala"],
+        ["चिकन टिक्का", "chicken tikka masala"],
+        ["दाल तडका", "dal tadka"], ["दाल तड़का", "dal tadka"], ["डाळ तडका", "dal tadka"],
+        ["दाल मखनी", "dal makhani"], ["दाल मखणी", "dal makhani"], ["डाळ मखनी", "dal makhani"],
+        ["दाल फ्राय", "dal fry"], ["दाल फ्राई", "dal fry"], ["डाळ फ्राय", "dal fry"],
+        ["मिक्स व्हेज", "mix veg"], ["मिक्स वेज", "mix veg"],
+        ["चना मसाला", "chana masala"], ["छोले", "chana masala"],
+        ["कढई पनीर", "kadai paneer"], ["कड़ाही पनीर", "kadai paneer"], ["कडाई पनीर", "kadai paneer"],
+        ["शाही पनीर", "shahi paneer"],
+        ["पनीर टिक्का", "paneer tikka"],
+        ["बटर चिकन", "butter chicken"],
+        ["चिकन बिर्याणी", "chicken biryani"], ["चिकन बिरयानी", "chicken biryani"],
+        ["व्हेज बिर्याणी", "veg biryani"], ["वेज बिरयानी", "veg biryani"],
+        ["बटर नान", "butter naan"], ["गार्लिक नान", "garlic naan"],
+        ["तंदुरी रोटी", "tandoori roti"], ["तंदूरी रोटी", "tandoori roti"],
+        ["लच्छा पराठा", "laccha paratha"], ["लछा पराठा", "laccha paratha"],
+        ["जीरा राईस", "jeera rice"], ["जीरा राइस", "jeera rice"], ["जिरा राईस", "jeera rice"], ["जिरा भात", "jeera rice"], ["जीरा भात", "jeera rice"],
+        ["साधा भात", "plain rice"], ["प्लेन राईस", "plain rice"], ["प्लेन राइस", "plain rice"], ["सादा चावल", "plain rice"],
+        ["मसाला पापड", "masala papad"], ["मसाला पापड़", "masala papad"],
+        ["व्हेज रायता", "veg raita"], ["वेज रायता", "veg raita"], ["बूंदी रायता", "veg raita"],
+        ["ग्रीन सॅलड", "green salad"], ["सॅलड", "green salad"], ["सलाद", "green salad"],
+        ["कोल्ड कॉफी", "cold coffee"], ["कॉफी", "cold coffee"],
+        ["गोड लस्सी", "sweet lassi"], ["मीठी लस्सी", "sweet lassi"], ["लस्सी", "sweet lassi"],
+        ["मसाला चहा", "masala chai"], ["मसाला चाय", "masala chai"], ["चहा", "masala chai"], ["चाय", "masala chai"],
+        ["पाण्याची बाटली", "mineral water"], ["मिनरल वॉटर", "mineral water"], ["बिसलेरी", "mineral water"], ["पाणी", "mineral water"], ["पानी", "mineral water"],
+        ["गुलाब जामून", "gulab jamun"], ["गुलाब जामुन", "gulab jamun"],
+        // Single-word dishes
+        ["बिर्याणी", "biryani"], ["बिरयानी", "biryani"],
+        ["रोटी", "roti"], ["चपाती", "roti"], ["पोळी", "roti"], ["नान", "naan"], ["पराठा", "paratha"],
+        ["भात", "rice"], ["चावल", "rice"], ["पापड", "papad"], ["पापड़", "papad"], ["रायता", "raita"],
+
+        // Multi-word commands (Marathi & Hindi)
+        ["अंतिम बिल", "final bill"], ["फायनल बिल", "final bill"], ["फाइनल बिल", "final bill"],
+        ["काढून टाका", "remove"], ["हटा दो", "remove"], ["निकाल दो", "remove"], ["कमी करा", "remove"], ["कम करो", "remove"],
+        ["दे दो", " "], ["लगा दो", " "], ["कर दो", " "], ["भेज दो", " "], ["डाल दो", " "], ["बना दो", " "],
+        ["बंद करा", "close"], ["मोकळे करा", "close"], ["मोकाळे करा", "close"], ["बंद करो", "close"], ["खाली करा", "close"],
+        ["सर्व टेबल", "all tables"], ["सगळे टेबल", "all tables"], ["सभी टेबल", "all tables"],
+        ["किती टेबल रिकामे", "how many tables are empty"], ["किती टेबल खाली", "how many tables are empty"], ["कितने टेबल खाली", "how many tables are empty"],
+        ["रिकामे टेबल", "empty tables"], ["रिकामी टेबल", "empty tables"], ["खाली टेबल", "empty tables"],
+        ["किती बिल पेंडिंग", "how many pending bills"], ["कितने बिल पेंडिंग", "how many pending bills"],
+        ["पेंडिंग बिल", "pending bills"], ["चालू बिल", "pending bills"], ["बाकी बिल", "pending bills"],
+        ["नवीन कस्टमर", "new customer"], ["नवीन बिल", "new bill"], ["नया बिल", "new bill"], ["नया कस्टमर", "new customer"],
+        ["कार्ट साफ करा", "clear cart"], ["कार्ट खाली करा", "clear cart"], ["कार्ट खाली करो", "clear cart"],
+        ["कार्ट दाखवा", "cart"], ["कार्ट दिखाओ", "cart"], ["बिल बनवा", "final bill"], ["बिल बनाओ", "final bill"],
+        ["मागे जा", "undo"], ["परत घ्या", "undo"],
+
+        // Single-word commands & confirmations
+        ["टेबल", "table"], ["मेज", "table"], ["नंबर", "number"],
+        ["पार्सल", "takeaway"], ["टेकअवे", "takeaway"],
+        ["बिल", "bill"], ["कार्ट", "cart"], ["यादी", "cart"],
+        ["काढा", "remove"], ["काढ", "remove"], ["हटाओ", "remove"], ["हटा", "remove"], ["निकालो", "remove"], ["डिलीट", "delete"], ["कॅन्सल", "cancel"], ["रद्द", "cancel"],
+        ["बदला", "update"], ["अपडेट", "update"],
+        ["जोडा", "add"], ["अॅड", "add"], ["ऍड", "add"], ["डालो", "add"], ["आणखी", "more"], ["अजून", "more"], ["और", "aur"],
+        ["डिस्काउंट", "discount"], ["सूट", "discount"], ["टक्के", "percent"], ["प्रतिशत", "percent"],
+        ["रोख", "cash"], ["कॅश", "cash"], ["कार्ड", "card"], ["यूपीआय", "upi"], ["ऑनलाईन", "upi"],
+        ["होय", "yes"], ["हो", "yes"], ["हां", "yes"], ["हाँ", "yes"], ["बरोबर", "yes"], ["सही", "yes"], ["ओके", "ok"], ["ठीक", "ok"],
+        ["नाही", "no"], ["नको", "no"], ["नहीं", "no"],
+        ["अंडू", "undo"], ["आणि", "and"],
+        ["पेंडिंग", "pending"], ["रिकामे", "empty"], ["रिकामी", "empty"], ["खाली", "empty"],
+        ["दाखवा", "show"], ["सांगा", "show"], ["किती", "how many"], ["एकूण", "total"], ["कितना", "total"],
+
+        // Marathi & Hindi numbers
+        ["दीड", "1.5"], ["डेढ़", "1.5"], ["अर्धा", "0.5"], ["अर्धी", "0.5"], ["आधा", "0.5"], ["पाव", "0.25"],
+        ["एक", "1"], ["दोन", "2"], ["दो", "2"], ["तीन", "3"], ["चार", "4"],
+        ["पाच", "5"], ["पांच", "5"], ["सहा", "6"], ["छह", "6"], ["छे", "6"],
+        ["सात", "7"], ["आठ", "8"], ["नऊ", "9"], ["नौ", "9"], ["दहा", "10"], ["दस", "10"],
+
+        // Polite filler words
+        ["कृपया", " "], ["द्या", " "], ["पाहिजे", " "], ["हवे", " "], ["हवी", " "], ["लावा", " "],
+        ["ठेवा", " "], ["करा", " "], ["चाहिए", " "], ["दे", " "], ["लाओ", " "], ["जी", " "], ["भैया", " "]
+      ];
+
+      function normalizeDevanagari(text) {
+        let out = String(text || "");
+        if (!/[\u0900-\u097F]/.test(out)) return out;
+        // Convert Devanagari numerals ०-९ -> 0-9
+        out = out.replace(/[०-९]/g, ch => DEVANAGARI_DIGITS[ch] || ch);
+        // Replace known Marathi/Hindi phrases & words with spaces around them so English parser tokenizes cleanly
+        for (const [dv, en] of DEVANAGARI_MAP) {
+          if (out.includes(dv)) {
+            out = out.split(dv).join(` ${en} `);
+          }
+        }
+        return out.replace(/\s+/g, " ").trim();
+      }
+
       function processVoiceCommand(rawText, source = "voice", internalCall = false) {
         const original = String(rawText || "").trim();
         if (!original) return;
 
+        // Translate Marathi / Hindi Devanagari speech before dedup, confirmation & parsing!
+        const normalizedInput = normalizeDevanagari(original);
+
         // Deduplicate rapid repeated triggers (protects against double-firing on mobile)
         if (!internalCall) {
-          const normKey = normalizeForMatch(original);
+          const normKey = normalizeForMatch(normalizedInput);
           const now = Date.now();
           if (source === "voice" && normKey && normKey === lastProcessedText && (now - lastProcessedAt) < DUPLICATE_WINDOW_MS) {
             return;
@@ -2449,9 +2737,9 @@
           }
         }
 
-        // 0. Handle voice confirmation reply ("yes"/"haan"/"ok" or "no"/"nahi"/"skip") when a suggestion is pending!
+        // 0. Handle voice confirmation reply ("yes"/"haan"/"होय"/"ok" or "no"/"nahi"/"नाही"/"skip") when a suggestion is pending!
         if (!internalCall && pendingConfirmation) {
-          const checkAns = original.toLowerCase().replace(/[.!?,;]+/g, " ").replace(/\s+/g, " ").trim();
+          const checkAns = normalizedInput.toLowerCase().replace(/[.!?,;]+/g, " ").replace(/\s+/g, " ").trim();
           if (/^(yes|yeah|yep|yup|haan|han|ha|ok|okay|confirm|right|correct|sahi|sure|add it|yes add|yes please|le lo|take it|done|haan ji|ha ji)$/.test(checkAns)) {
             applyPendingConfirmation(0);
             return;
@@ -2469,7 +2757,7 @@
         }
 
         // 1. Pre-normalize common en-IN mishearings, Hinglish phrases & table references
-        let working = normalizeTablePhrases(original)
+        let working = normalizeTablePhrases(normalizedInput)
           .replace(/\b(re[\s-]*move|remuve|rimove|re move)\b/g, "remove")
           .replace(/\b(di[\s-]*lite|dalete|delite|dilit)\b/g, "delete")
           .replace(/\b(cansel|cancell)\b/g, "cancel")
@@ -2497,10 +2785,10 @@
             return;
           }
 
-          // B. Close / Settle / Free / Make Vacant Table: "close table 1", "free table 2", "vacant table 3"
-          const closeMatch = working.match(/\b(?:close|settle|free|vacate|clear|empty|reset|finish)\s+(table\s+[a-z0-9]+|takeaway|parcel)\b|\bmake\s+(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:vacant|empty|free)\b/);
+          // B. Close / Settle / Free / Make Vacant Table: "close table 1", "table 1 close", "टेबल १ बंद करा"
+          const closeMatch = working.match(/\b(?:close|settle|free|vacate|clear|empty|reset|finish)\s+(table\s+[a-z0-9]+|takeaway|parcel)\b|\bmake\s+(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:vacant|empty|free)\b|\b(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:close|settle|free|vacate|band)\b/);
           if (closeMatch) {
-            const rawTarget = (closeMatch[1] || closeMatch[2]).replace(/^table\s+/, "");
+            const rawTarget = (closeMatch[1] || closeMatch[2] || closeMatch[3]).replace(/^table\s+/, "");
             const { info, archived } = settleTable(rawTarget);
             const msg = archived
               ? `Closed ${info.label}. Saved Bill #${archived.billNo} (₹${archived.totals.grandTotal}). ${info.label} is now vacant.`
@@ -3217,14 +3505,22 @@
         feedbackEl.className = "live-sub" + (tone === "error" ? " error" : tone === "warn" ? " warn" : "");
         feedbackEl.textContent = `🤖 ${replyText}`;
 
+        const cartLine = document.getElementById("cartMicLine");
+        if (cartLine && source === "voice") {
+          cartLine.className = "cart-mic-line no-print show ok";
+          cartLine.textContent = `🤖 ${replyText}`;
+          clearTimeout(cartLine._t);
+          cartLine._t = setTimeout(() => { cartLine.classList.remove("show", "ok"); }, 4200);
+        }
+
         saveAll();
         syncMetaInputs();
         renderAll();
 
-        if (actions.some(a => a.type === "add")) showToast(replyText, "success");
-        else if (actions.some(a => a.type === "del")) showToast(replyText, "warn");
-        else if (actions.some(a => a.type === "upd")) showToast(replyText, "info");
-        else if (tone === "error") showToast("Could not understand", "error");
+        if (actions.some(a => a.type === "add")) { showToast(replyText, "success"); playCue("add"); }
+        else if (actions.some(a => a.type === "del")) { showToast(replyText, "warn"); playCue("del"); }
+        else if (actions.some(a => a.type === "upd")) { showToast(replyText, "info"); playCue("add"); }
+        else if (tone === "error") { showToast("Could not understand", "error"); playCue("error"); }
 
         // Bump mobile cart badge on item change
         if (actions.some(a => ["add", "del", "upd"].includes(a.type))) {
@@ -3802,8 +4098,56 @@
         return rec;
       }
 
+      // Subtle haptic vibration + Web Audio beep cues (never throws if unsupported/blocked)
+      let audioCtx = null;
+      function playCue(kind = "start") {
+        try {
+          if (navigator.vibrate) {
+            if (kind === "start") navigator.vibrate(25);
+            else if (kind === "add") navigator.vibrate([20, 30, 20]);
+            else if (kind === "del") navigator.vibrate(35);
+            else if (kind === "error") navigator.vibrate([45, 35, 45]);
+          }
+        } catch {}
+        try {
+          if (!settings.ttsEnabled) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          const now = audioCtx.currentTime;
+          if (kind === "start") { osc.frequency.setValueAtTime(620, now); osc.frequency.exponentialRampToValueAtTime(840, now + 0.08); gain.gain.setValueAtTime(0.06, now); }
+          else if (kind === "add") { osc.frequency.setValueAtTime(700, now); osc.frequency.exponentialRampToValueAtTime(1040, now + 0.11); gain.gain.setValueAtTime(0.055, now); }
+          else if (kind === "del") { osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(340, now + 0.1); gain.gain.setValueAtTime(0.05, now); }
+          else { osc.frequency.setValueAtTime(260, now); gain.gain.setValueAtTime(0.06, now); }
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } catch {}
+      }
+
+      // Screen Wake Lock — keeps phone display awake while taking orders
+      let wakeLockSentinel = null;
+      async function requestWakeLock() {
+        try {
+          if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
+          if (document.visibilityState !== "visible") return;
+          if (wakeLockSentinel) return;
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+          wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+        } catch {}
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") requestWakeLock();
+      });
+
       function setupRecognition() {
         checkMicPermissionStatus();
+        requestWakeLock();
       }
 
       async function startListening() {
@@ -3884,9 +4228,12 @@
         const sub = document.getElementById("micSubtitle");
         const orb = document.getElementById("micOrb");
         const topStatus = document.getElementById("topStatusText");
+        const cartMic = document.getElementById("cartMicBtn");
+        const cartLine = document.getElementById("cartMicLine");
 
         hero.classList.remove("listening", "speaking");
         dot.classList.remove("live");
+        if (cartMic) cartMic.classList.remove("listening", "starting", "speaking");
 
         if (isSpeaking) {
           hero.classList.add("speaking");
@@ -3894,11 +4241,14 @@
           title.textContent = "Speaking...";
           sub.textContent = "Tap mic anytime to interrupt & speak.";
           topStatus.textContent = "Replying";
+          if (cartMic) { cartMic.classList.add("speaking"); cartMic.textContent = "🔊"; }
         } else if (isRequestingMic && !isListening) {
           orb.textContent = "⏳";
           title.textContent = "Starting Mic...";
           sub.textContent = "Allow microphone access if prompted.";
           topStatus.textContent = "Starting Mic";
+          if (cartMic) { cartMic.classList.add("starting"); cartMic.textContent = "⏳"; }
+          if (cartLine) { cartLine.className = "cart-mic-line no-print show"; cartLine.textContent = "Starting microphone..."; }
         } else if (isListening) {
           hero.classList.add("listening");
           dot.classList.add("live");
@@ -3906,6 +4256,8 @@
           title.textContent = "Listening...";
           sub.textContent = settings.continuous ? "Continuous mode ON — tap to stop." : "Speak now — mic stops automatically when done.";
           topStatus.textContent = "Listening";
+          if (cartMic) { cartMic.classList.add("listening"); cartMic.textContent = "⏹"; }
+          if (cartLine) { cartLine.className = "cart-mic-line no-print show"; cartLine.textContent = `Listening for ${state.label}... (say add, update, remove, bill)`; }
         } else {
           orb.textContent = "🎤";
           title.textContent = "Tap to Speak";
@@ -3913,6 +4265,8 @@
             ? "Auto-stops after listening. Say add, update, remove, delete, or cart."
             : "Tap once to allow microphone permission and speak.";
           topStatus.textContent = "Voice Chatbot Ready";
+          if (cartMic) cartMic.textContent = "🎤";
+          if (cartLine && !cartLine.classList.contains("ok")) cartLine.classList.remove("show");
         }
       }
 
@@ -3963,11 +4317,26 @@
           const dot = st === "final" ? "🟢" : st === "pending" ? "🟡" : "🔴";
           mobTablePill.textContent = `${dot} ${state.label} (${st.toUpperCase()})`;
         }
+
+        // Quick 1-tap table chips on the mobile Mic screen
+        const mqt = document.getElementById("mobQuickTables");
+        if (mqt) {
+          mqt.innerHTML = keys.map(k => {
+            const b = tables[k];
+            const st = getTableStatus(b);
+            const active = k === activeTableKey ? "active" : "";
+            const name = k === "takeaway" ? "Parcel" : `T${b.tableNo}`;
+            return `<button type="button" class="mob-qt-btn status-${st} ${active}" data-mqt-key="${escapeHtml(k)}">${escapeHtml(name)}${st === "final" ? " 🔒" : ""}</button>`;
+          }).join("");
+        }
       }
 
       function syncMetaInputs() {
         document.getElementById("hotelNameInput").value = settings.hotelName || "Royal Spice Hotel";
         document.getElementById("langSelect").value = settings.lang || "en-IN";
+        document.querySelectorAll("#langSwitcher .lang-pill").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.lang === (settings.lang || "en-IN"));
+        });
         document.getElementById("continuousToggle").checked = Boolean(settings.continuous);
         document.getElementById("autoPrintToggle").checked = Boolean(settings.autoPrint);
         const ttsBtn = document.getElementById("ttsToggleBtn");
@@ -4088,6 +4457,31 @@
         badge.style.display = t.itemCount > 0 ? "inline-block" : "none";
         document.getElementById("mobileCartPill").textContent =
           `🛒 ${formatQty(t.itemCount)} ${t.itemCount === 1 ? "item" : "items"} • ₹${t.grandTotal}`;
+
+        // Sync inline "Just Added" quick-adjust bar & mobile action buttons
+        const lastBar = document.getElementById("lastItemBar");
+        const lastItem = getLastAddedMenuItem();
+        const billIdx = lastItem ? state.items.findIndex(i => i.id === lastItem.id) : -1;
+        if (billIdx > -1 && !locked) {
+          const row = state.items[billIdx];
+          document.getElementById("lastItemLabel").textContent = `${state.label} • Last item`;
+          document.getElementById("lastItemName").textContent = `${row.name} (₹${round2(row.qty * row.price).toFixed(0)})`;
+          document.getElementById("liQty").textContent = formatQty(row.qty);
+          lastBar.dataset.itemIdx = String(billIdx);
+          lastBar.classList.add("show");
+        } else {
+          lastBar.classList.remove("show");
+        }
+
+        const repBtn = document.getElementById("mobRepeatBtn");
+        if (repBtn) repBtn.disabled = locked || billIdx === -1;
+        const undoMob = document.getElementById("mobUndoBtn");
+        if (undoMob) undoMob.disabled = locked || getUndoStack().length === 0;
+        const billMob = document.getElementById("mobFinalBillBtn");
+        if (billMob) {
+          billMob.disabled = status === "vacant";
+          billMob.textContent = locked ? "🖨️ Print" : "🔒 Bill";
+        }
       }
 
       function renderConversation() {
@@ -4199,10 +4593,79 @@
         if (!res.ok) showToast(res.msg, "warn");
       });
 
-      document.getElementById("micBtn").addEventListener("click", () => {
+      // Hold-to-Talk + Tap-to-Speak on the big mic button
+      let holdTimer = null;
+      let holdModeActive = false;
+      let ignoreNextClick = false;
+      const micBtnEl = document.getElementById("micBtn");
+
+      micBtnEl.addEventListener("pointerdown", () => {
+        if (isListening || isRequestingMic) return;
+        holdModeActive = false;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          holdModeActive = true;
+          ignoreNextClick = true;
+          playCue("start");
+          startListening();
+        }, 350);
+      });
+
+      const endHoldTalk = () => {
+        clearTimeout(holdTimer);
+        if (holdModeActive) {
+          holdModeActive = false;
+          if (isListening) stopListening();
+        }
+      };
+      micBtnEl.addEventListener("pointerup", endHoldTalk);
+      micBtnEl.addEventListener("pointercancel", endHoldTalk);
+      micBtnEl.addEventListener("pointerleave", endHoldTalk);
+
+      micBtnEl.addEventListener("click", () => {
+        requestWakeLock();
+        if (ignoreNextClick) { ignoreNextClick = false; return; }
         if (isRequestingMic && !isListening) return;
         if (isListening || !userStoppedMic) stopListening();
-        else startListening();
+        else { playCue("start"); startListening(); }
+      });
+
+      // Small mic button right inside Cart/Bill header to edit bill by voice without switching tabs
+      document.getElementById("cartMicBtn").addEventListener("click", () => {
+        requestWakeLock();
+        if (isRequestingMic && !isListening) return;
+        if (isListening || !userStoppedMic) stopListening();
+        else { playCue("start"); startListening(); }
+      });
+
+      // Quick 1-tap table chips on mobile Mic screen (stays right on Mic!)
+      document.getElementById("mobQuickTables").addEventListener("click", e => {
+        const btn = e.target.closest("[data-mqt-key]");
+        if (!btn) return;
+        switchTable(btn.dataset.mqtKey, false);
+        playCue("start");
+      });
+
+      // Inline "Just Added" quick-adjust buttons on Mic screen
+      const adjustLastBar = (delta, removeAll = false) => {
+        const idx = Number(document.getElementById("lastItemBar").dataset.itemIdx);
+        if (isNaN(idx) || !state.items[idx]) return;
+        if (removeAll) { deleteItemRow(idx); playCue("del"); }
+        else { changeItemQty(idx, delta); playCue(delta > 0 ? "add" : "del"); }
+      };
+      document.getElementById("liMinusBtn").addEventListener("click", () => adjustLastBar(-1));
+      document.getElementById("liPlusBtn").addEventListener("click", () => adjustLastBar(1));
+      document.getElementById("liDelBtn").addEventListener("click", () => adjustLastBar(0, true));
+
+      // Mobile thumb quick-action row
+      document.getElementById("mobRepeatBtn").addEventListener("click", () => adjustLastBar(1));
+      document.getElementById("mobUndoBtn").addEventListener("click", () => {
+        const r = performUndo();
+        playCue(r.ok ? "del" : "error");
+        showToast(r.msg, r.ok ? "info" : "warn");
+      });
+      document.getElementById("mobFinalBillBtn").addEventListener("click", () => {
+        triggerGenerateBill(false);
       });
 
       // Mobile table, cart & keyboard dictation pills
@@ -4276,7 +4739,21 @@
       });
 
       document.getElementById("hotelNameInput").addEventListener("input", e => { settings.hotelName = e.target.value; saveAll(); });
-      document.getElementById("langSelect").addEventListener("change", e => { settings.lang = e.target.value; saveAll(); });
+      document.getElementById("langSelect").addEventListener("change", e => {
+        settings.lang = e.target.value;
+        saveAll();
+        syncMetaInputs();
+      });
+      document.getElementById("langSwitcher").addEventListener("click", e => {
+        const pill = e.target.closest("[data-lang]");
+        if (!pill) return;
+        settings.lang = pill.dataset.lang;
+        saveAll();
+        syncMetaInputs();
+        playCue("start");
+        const labels = { "en-IN": "English", "hi-IN": "हिंदी (Hindi)", "mr-IN": "मराठी (Marathi)" };
+        showToast(`Language: ${labels[settings.lang] || settings.lang}`, "info");
+      });
       document.getElementById("ttsToggleBtn").addEventListener("click", () => {
         settings.ttsEnabled = !settings.ttsEnabled;
         if (!settings.ttsEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();

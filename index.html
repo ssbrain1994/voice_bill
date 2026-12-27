@@ -1453,6 +1453,71 @@
     .pay-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
     .pay-bar-fill.upi { background: var(--indigo); }
     .pay-bar-fill.card { background: var(--amber); }
+    .mostly-sold-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 640px) { .mostly-sold-grid { grid-template-columns: 1fr; } }
+    .ms-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ms-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .ms-period-badge {
+      font-size: 0.67rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .ms-period-badge.month { background: #eef2ff; color: #3730a3; }
+    .ms-winner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+      border: 1px solid #6ee7b7;
+    }
+    .ms-winner-name { font-size: 0.86rem; font-weight: 800; color: #065f46; }
+    .ms-winner-stats { font-size: 0.74rem; font-weight: 700; color: #047857; text-align: right; white-space: nowrap; }
+    .ms-list { display: flex; flex-direction: column; gap: 6px; }
+    .ms-row { display: flex; flex-direction: column; gap: 2px; font-size: 0.76rem; }
+    .ms-row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ms-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 99px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.65rem;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .ms-rank.top1 { background: #f59e0b; color: #fff; }
+    .ms-bar-track { height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+    .ms-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+    .ms-bar-fill.month { background: var(--indigo); }
 
     .report-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
     table.report-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
@@ -2086,7 +2151,7 @@
 
           <div id="lockedBanner" class="locked-banner no-print">
             <span>🔒</span>
-            <span>Final bill generated — locked. No changes allowed. Say <strong>"Close <span id="lockedTableName">Table 1</span>"</strong> or tap <strong>Free Table</strong> to reset.</span>
+            <span>Final bill generated — locked. No changes allowed. Say <strong>"Free up table"</strong> or <strong>"Close <span id="lockedTableName">Table 1</span>"</strong> or tap <strong>Free Table</strong> to reset.</span>
           </div>
 
           <div class="bill-meta-grid no-print">
@@ -2677,6 +2742,26 @@
         <div id="reportKpiGrid" class="kpi-grid"></div>
 
         <div>
+          <div class="report-section-title">🏆 Mostly Sold Items (by Quantity)</div>
+          <div class="mostly-sold-grid">
+            <div class="ms-card">
+              <div class="ms-card-head">
+                <span>📅 Last 7 Days (Weekly)</span>
+                <span class="ms-period-badge">Week</span>
+              </div>
+              <div id="reportMostSoldWeek"></div>
+            </div>
+            <div class="ms-card">
+              <div class="ms-card-head">
+                <span>🗓️ This Month (Monthly)</span>
+                <span class="ms-period-badge month">Month</span>
+              </div>
+              <div id="reportMostSoldMonth"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
           <div class="report-section-title">💳 Payment Mode Earnings</div>
           <div id="reportPayBars" class="pay-bar-list"></div>
         </div>
@@ -2687,7 +2772,7 @@
             <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Table</th><th class="text-center">Bills</th><th class="text-center">Items</th><th class="text-right">Earnings</th></tr></thead><tbody id="reportTableBody"></tbody></table></div>
           </div>
           <div>
-            <div class="report-section-title">🔥 Top-Selling Dishes</div>
+            <div class="report-section-title">🔥 Top-Selling Dishes (by Revenue)</div>
             <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Dish</th><th class="text-center">Qty</th><th class="text-right">Revenue</th></tr></thead><tbody id="reportTopDishesBody"></tbody></table></div>
           </div>
         </div>
@@ -2947,6 +3032,7 @@
 
       // Speech state guards
       let recognition = null;
+      let activeRecLang = null; // tracks actual rec.lang for clean fallback chain without poisoning user preference
       let isListening = false;
       let isSpeaking = false;
       let userStoppedMic = true;
@@ -4168,7 +4254,7 @@
         ["अंतिम बिल", "final bill"], ["फायनल बिल", "final bill"], ["फाइनल बिल", "final bill"],
         ["काढून टाका", "remove"], ["हटा दो", "remove"], ["निकाल दो", "remove"], ["कमी करा", "remove"], ["कम करो", "remove"],
         ["दे दो", " "], ["लगा दो", " "], ["कर दो", " "], ["भेज दो", " "], ["डाल दो", " "], ["बना दो", " "],
-        ["बंद करा", "close"], ["मोकळे करा", "close"], ["मोकाळे करा", "close"], ["बंद करो", "close"], ["खाली करा", "close"],
+        ["बंद करा", "close"], ["मोकळे करा", "close"], ["मोकाळे करा", "close"], ["बंद करो", "close"], ["खाली करा", "close"], ["खाली करो", "close"],
         ["सर्व टेबल", "all tables"], ["सगळे टेबल", "all tables"], ["सभी टेबल", "all tables"],
         ["किती टेबल रिकामे", "how many tables are empty"], ["किती टेबल खाली", "how many tables are empty"], ["कितने टेबल खाली", "how many tables are empty"],
         ["रिकामे टेबल", "empty tables"], ["रिकामी टेबल", "empty tables"], ["खाली टेबल", "empty tables"],
@@ -4287,13 +4373,29 @@
             return;
           }
 
-          // B. Close / Settle / Free / Make Vacant Table: "close table 1", "table 1 close", "टेबल १ बंद करा"
-          const closeMatch = working.match(/\b(?:close|settle|free|vacate|clear|empty|reset|finish)\s+(table\s+[a-z0-9]+|takeaway|parcel)\b|\bmake\s+(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:vacant|empty|free)\b|\b(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:close|settle|free|vacate|band)\b/);
-          if (closeMatch) {
-            const rawTarget = (closeMatch[1] || closeMatch[2] || closeMatch[3]).replace(/^table\s+/, "");
+          // B. Close / Settle / Free Up / Make Vacant Table
+          // Supports explicit table ("free up table 2", "close table 1", "table 1 free up", "टेबल १ बंद करा")
+          // AND active/current table right on Cart page ("free up table", "free table", "free up", "close this table", "table khali karo")!
+          const tableIdToken = "table\\s+(?!up\\b|now\\b|please\\b|vacant\\b|empty\\b|free\\b|close\\b|closed\\b|band\\b|khali\\b|reset\\b|settle\\b|clear\\b|finish\\b|karo\\b|kara\\b|hai\\b|the\\b|this\\b|current\\b|bill\\b|cart\\b)[a-z0-9]+";
+          const closeExplicitRe = new RegExp(
+            `\\b(?:close|settle|free(?:\\s+up)?|vacate|clear|empty|reset|finish)\\s+(?:the\\s+|this\\s+|current\\s+)?(${tableIdToken}|takeaway|parcel)\\b` +
+            `|\\bmake\\s+(?:the\\s+|this\\s+|current\\s+)?(${tableIdToken}|takeaway|parcel)\\s+(?:vacant|empty|free)\\b` +
+            `|\\b(${tableIdToken}|takeaway|parcel)\\s+(?:close|settle|free(?:\\s+up)?|vacate|empty|reset|band|khali)\\b`
+          );
+          const closeMatch = working.match(closeExplicitRe);
+          const isCurrentTableFree = !closeMatch && !/\btables\b/.test(working) && (
+            /\b(?:free(?:\s+up)?|close|settle|vacate|empty|reset|clear)\s+(?:the\s+|this\s+|current\s+)?table\b/.test(working) ||
+            /\bmake\s+(?:the\s+|this\s+|current\s+)?table\s+(?:vacant|empty|free)\b/.test(working) ||
+            /\btable\s+(?:free(?:\s+up)?|close|settle|vacate|empty|reset|band|khali)(?:\s+(?:karo|kara|now|please))?\b/.test(working) ||
+            /^(?:please\s+)?(?:free\s+up|free\s+this|vacate|vacate\s+this|close\s+this|reset\s+this|settle\s+this)(?:\s+now|\s+please)?$/.test(working.trim())
+          );
+          if (closeMatch || isCurrentTableFree) {
+            const rawTarget = closeMatch
+              ? (closeMatch[1] || closeMatch[2] || closeMatch[3]).replace(/^table\s+/, "")
+              : (state.orderType === "Takeaway" || !state.tableNo ? "takeaway" : state.tableNo);
             const { info, archived } = settleTable(rawTarget);
             const msg = archived
-              ? `Closed ${info.label}. Saved Bill #${archived.billNo} (₹${archived.totals.grandTotal}). ${info.label} is now vacant.`
+              ? `Freed ${info.label}. Saved Bill #${archived.billNo} (₹${archived.totals.grandTotal}). ${info.label} is now vacant.`
               : `${info.label} is now vacant and ready.`;
             addBotConversation(original, source,
               [{ type: "del", label: archived ? `Freed ${info.label} (Saved ₹${archived.totals.grandTotal})` : `${info.label} → Vacant` }],
@@ -5677,10 +5779,48 @@
         const avgBill = bills.length ? round2(totalRevenue / bills.length) : 0;
         const byTable = [...byTableMap.values()].sort((a, b) => b.earnings - a.earnings);
         const topDishes = [...byDishMap.values()].sort((a, b) => b.revenue - a.revenue);
+        const mostSoldDishes = [...byDishMap.values()].sort((a, b) => (b.qty - a.qty) || (b.revenue - a.revenue));
         return {
           billCount: bills.length, totalRevenue, avgBill, totalSub, totalDiscount,
-          totalGst, totalCgst, totalSgst, totalItems, byPayment, byTable, topDishes, bills
+          totalGst, totalCgst, totalSgst, totalItems, byPayment, byTable, topDishes, mostSoldDishes, bills
         };
+      }
+
+      function renderMostSoldCard(targetId, dishes, isMonth = false) {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        if (!dishes || dishes.length === 0) {
+          el.innerHTML = `<div style="font-size:0.78rem; color:var(--muted); padding:10px 4px; text-align:center;">No items sold in this period yet.</div>`;
+          return;
+        }
+        const top = dishes[0];
+        const maxQty = Math.max(1, Number(top.qty || 0));
+        const unitLabel = top.unit ? ` ${escapeHtml(top.unit)}` : "";
+        const rowsHtml = dishes.slice(0, 6).map((d, idx) => {
+          const pct = Math.max(6, Math.round((Number(d.qty || 0) / maxQty) * 100));
+          return `
+            <div class="ms-row">
+              <div class="ms-row-top">
+                <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                  <span class="ms-rank ${idx === 0 ? "top1" : ""}">${idx + 1}</span>
+                  <strong>${escapeHtml(d.name)}</strong>
+                </span>
+                <span style="white-space:nowrap; font-weight:700; color:var(--text-secondary);">${formatQty(d.qty)} sold • ₹${d.revenue.toFixed(0)}</span>
+              </div>
+              <div class="ms-bar-track"><div class="ms-bar-fill ${isMonth ? "month" : ""}" style="width:${pct}%;"></div></div>
+            </div>`;
+        }).join("");
+
+        el.innerHTML = `
+          <div class="ms-winner">
+            <div>
+              <div style="font-size:0.66rem; font-weight:800; color:#047857; text-transform:uppercase;">#1 Most Sold</div>
+              <div class="ms-winner-name">👑 ${escapeHtml(top.name)}</div>
+            </div>
+            <div class="ms-winner-stats">${formatQty(top.qty)}${unitLabel}<br/><span style="font-weight:600; color:#065f46;">₹${top.revenue.toFixed(0)}</span></div>
+          </div>
+          <div class="ms-list">${rowsHtml}</div>
+        `;
       }
 
       function renderReportsModal() {
@@ -5693,6 +5833,12 @@
         const toVal = document.getElementById("repToDate").value;
         const filtered = filterBillsByRange(activeReportRange, fromVal, toVal);
         const r = computeEarningsReport(filtered);
+
+        // Always compute Weekly & Monthly Most Sold Items (sorted by quantity sold)
+        const weekReport = computeEarningsReport(filterBillsByRange("week"));
+        const monthReport = computeEarningsReport(filterBillsByRange("month"));
+        renderMostSoldCard("reportMostSoldWeek", weekReport.mostSoldDishes, false);
+        renderMostSoldCard("reportMostSoldMonth", monthReport.mostSoldDishes, true);
 
         document.getElementById("reportKpiGrid").innerHTML = `
           <div class="kpi-card highlight"><div class="kpi-label">Total Earnings</div><div class="kpi-val">₹${r.totalRevenue}</div><div class="kpi-sub">Subtotal ₹${r.totalSub.toFixed(0)}</div></div>
@@ -5990,6 +6136,8 @@
           summary: { billCount: r.billCount, totalRevenue: r.totalRevenue, avgBill: r.avgBill, totalSub: r.totalSub, totalDiscount: r.totalDiscount, totalGst: r.totalGst, totalCgst: r.totalCgst, totalSgst: r.totalSgst, totalItems: r.totalItems, byPayment: r.byPayment },
           byTable: r.byTable,
           topDishes: r.topDishes,
+          mostlySoldWeekly: computeEarningsReport(filterBillsByRange("week")).mostSoldDishes,
+          mostlySoldMonthly: computeEarningsReport(filterBillsByRange("month")).mostSoldDishes,
           bills: r.bills
         }, `voicebill-report-${activeReportRange}-${new Date().toISOString().slice(0, 10)}.json`);
       }
@@ -6183,10 +6331,11 @@
         }
       }
 
-      function createRecognitionInstance() {
+      function createRecognitionInstance(langOverride = null) {
         destroyRecognitionInstance();
         const rec = new SpeechRecognition();
-        rec.lang = settings.lang || "en-IN";
+        activeRecLang = langOverride || settings.lang || "en-IN";
+        rec.lang = activeRecLang;
         // Always single-turn on iOS Safari to avoid AVAudioSession lockups & page reloads
         rec.continuous = isIOS ? false : Boolean(settings.continuous);
         rec.interimResults = true;
@@ -6251,14 +6400,39 @@
             lt.textContent = "No voice heard — mic stopped.";
             fb.className = "live-sub warn";
             fb.textContent = "Tap the mic and speak clearly.";
-          } else if (err === "not-allowed" || err === "service-not-allowed") {
+          } else if (err === "not-allowed") {
             micPermState = "denied";
             saveMicGrantedFlag(false);
             renderMicPermBanner();
             lt.textContent = "Microphone blocked.";
             fb.className = "live-sub error";
-            fb.textContent = "Allow Microphone in address bar site settings, then tap Retry.";
+            fb.textContent = "Allow Microphone in browser site settings, then tap Retry.";
             showToast("Mic permission denied", "error");
+          } else if (err === "service-not-allowed") {
+            // IMPORTANT: On iOS Safari / Android, Hindi (hi-IN) or Marathi (mr-IN) often throws 'service-not-allowed'
+            // even when mic permission IS allowed (when that dictation language is not enabled on the phone).
+            const triedLang = activeRecLang || settings.lang || "en-IN";
+            const nextFallback = triedLang === "mr-IN" ? "hi-IN" : (triedLang === "hi-IN" ? "en-IN" : null);
+            if (nextFallback) {
+              lt.textContent = `${triedLang} voice service unavailable.`;
+              fb.className = "live-sub warn";
+              fb.textContent = isIOS
+                ? `Enable ${triedLang === "mr-IN" ? "Marathi" : "Hindi"} in iPhone Settings → General → Keyboard → Dictation Languages. Trying ${nextFallback}...`
+                : `Trying ${nextFallback} automatically (install ${triedLang === "mr-IN" ? "Marathi" : "Hindi"} in Google Voice Typing for native accuracy).`;
+              showToast(`Trying ${nextFallback} voice...`, "warn");
+              // Auto-retry cleanly with fallback language without marking mic as denied!
+              setTimeout(() => { startListening(nextFallback); }, 180);
+            } else {
+              micPermState = "denied";
+              saveMicGrantedFlag(false);
+              renderMicPermBanner();
+              lt.textContent = "Voice recognition unavailable.";
+              fb.className = "live-sub error";
+              fb.textContent = isIOS
+                ? "Enable Dictation in iPhone Settings → General → Keyboard, and allow Microphone for Safari."
+                : "Allow Microphone & Google Speech Services in browser/app settings, then retry.";
+              showToast("Voice service blocked", "error");
+            }
           } else if (err === "audio-capture") {
             lt.textContent = "Mic busy or unavailable.";
             fb.className = "live-sub error";
@@ -6267,13 +6441,21 @@
             lt.textContent = "Network needed for voice.";
             fb.className = "live-sub error";
             fb.textContent = "Check internet, or tap ⌨️ Dictate to use your keyboard mic.";
-          } else if (err === "language-not-supported" && settings.lang !== "en-US") {
-            settings.lang = "en-US";
-            saveAll();
-            syncMetaInputs();
-            fb.className = "live-sub warn";
-            fb.textContent = "Switched language to English (US) — tap mic to speak.";
-            showToast("Language fallback: en-US", "warn");
+          } else if (err === "language-not-supported") {
+            const triedLang = activeRecLang || settings.lang || "en-IN";
+            const nextFallback = triedLang === "mr-IN" ? "hi-IN"
+              : triedLang === "hi-IN" ? "en-IN"
+              : triedLang === "en-IN" ? "en-US"
+              : null;
+            if (nextFallback) {
+              fb.className = "live-sub warn";
+              fb.textContent = `${triedLang} not supported on this device — trying ${nextFallback}.`;
+              showToast(`Trying ${nextFallback}...`, "warn");
+              setTimeout(() => { startListening(nextFallback); }, 180);
+            } else {
+              fb.className = "live-sub error";
+              fb.textContent = "No supported speech language found. Tap ⌨️ Dictate to use keyboard mic.";
+            }
           } else {
             fb.className = "live-sub error";
             fb.textContent = `Mic stopped (${err}). Tap mic again or use ⌨️ Dictate.`;
@@ -6435,8 +6617,8 @@
         requestWakeLock();
       }
 
-      async function startListening() {
-        if (isRequestingMic) return;
+      async function startListening(langOverride = null) {
+        if (isRequestingMic && !langOverride) return;
         if (!SpeechRecognition) {
           showToast("Open in Chrome, Edge, or Safari for live voice", "warn");
           return;
@@ -6445,10 +6627,11 @@
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         isSpeaking = false;
 
-        // NON-iOS only: request & persist getUserMedia permission before first SpeechRecognition call.
-        // ON iOS SAFARI: skip getUserMedia inside startListening() because awaiting getUserMedia revokes
-        // the user gesture token and deadlocks AVAudioSession until page refresh! Let rec.start() prompt directly.
-        if (!isIOS && micPermState !== "granted") {
+        // Request & persist mic permission synchronously via SpeechRecognition when possible:
+        // - Always skip getUserMedia on iOS Safari (await revokes gesture & deadlocks AVAudioSession).
+        // - On Hindi/Marathi retries (langOverride) skip getUserMedia so we never add extra delay.
+        // - On non-iOS browsers, only call getUserMedia on first permission prompt when NOT granted.
+        if (!isIOS && !langOverride && micPermState === "prompt") {
           isRequestingMic = true;
           updateMicUI();
           const allowed = await ensureMicPermission(true);
@@ -6460,7 +6643,7 @@
           }
         }
 
-        // Start recognition synchronously (essential for iPhone Safari to never need page refresh!)
+        // Start recognition synchronously (essential for iPhone Safari & language switching!)
         isRequestingMic = true;
         userStoppedMic = false;
         sessionHandledFinal = false;
@@ -6468,7 +6651,7 @@
         updateMicUI();
 
         try {
-          const rec = createRecognitionInstance();
+          const rec = createRecognitionInstance(langOverride);
           clearTimeout(startWatchdog);
           startWatchdog = setTimeout(() => {
             if (!isListening && !userStoppedMic) {
@@ -7203,20 +7386,41 @@
         applyHotelProfileToUI();
         saveAll();
       });
-      document.getElementById("langSelect").addEventListener("change", e => {
-        settings.lang = e.target.value;
+      function switchVoiceLanguage(newLang, announce = true) {
+        if (!newLang) return;
+        const wasActive = isListening || isRequestingMic;
+        // Cleanly tear down old recognition instance so next mic tap binds the new language immediately
+        destroyRecognitionInstance();
+        isListening = false;
+        isRequestingMic = false;
+        userStoppedMic = true;
+        settings.lang = newLang;
+        activeRecLang = null;
+        // Re-check permission silently in case a prior language error left UI stuck
+        if (micPermState === "denied") {
+          micPermState = hasSavedMicGrantedFlag() ? "granted" : "prompt";
+          renderMicPermBanner();
+        }
         saveAll();
         syncMetaInputs();
+        updateMicUI();
+        if (announce) {
+          playCue("start");
+          const labels = { "en-IN": "English", "hi-IN": "हिंदी (Hindi)", "mr-IN": "मराठी (Marathi)" };
+          showToast(`Language: ${labels[newLang] || newLang}`, "info");
+        }
+        if (wasActive) {
+          setTimeout(() => startListening(newLang), 150);
+        }
+      }
+
+      document.getElementById("langSelect").addEventListener("change", e => {
+        switchVoiceLanguage(e.target.value, false);
       });
       document.getElementById("langSwitcher").addEventListener("click", e => {
         const pill = e.target.closest("[data-lang]");
         if (!pill) return;
-        settings.lang = pill.dataset.lang;
-        saveAll();
-        syncMetaInputs();
-        playCue("start");
-        const labels = { "en-IN": "English", "hi-IN": "हिंदी (Hindi)", "mr-IN": "मराठी (Marathi)" };
-        showToast(`Language: ${labels[settings.lang] || settings.lang}`, "info");
+        switchVoiceLanguage(pill.dataset.lang, true);
       });
       document.getElementById("ttsToggleBtn").addEventListener("click", () => {
         settings.ttsEnabled = !settings.ttsEnabled;

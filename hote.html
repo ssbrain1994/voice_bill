@@ -1,0 +1,3739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VoiceBill POS — Voice Chatbot Billing</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #64748b;
+
+      --brand: #0f172a;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: #ecfdf5;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+    /* ================= TOP BAR (DESKTOP) ================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-text { display: flex; flex-direction: column; }
+
+    .hotel-name-input {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 1px 6px;
+      margin-left: -6px;
+      border-radius: 6px;
+      width: 210px;
+    }
+
+    .hotel-name-input:hover, .hotel-name-input:focus {
+      outline: none;
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+
+    .status-dot.live {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+      animation: blink 1.1s infinite;
+    }
+
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pill-select, .icon-btn {
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn:hover { background: var(--surface-soft); color: var(--text); border-color: var(--border-strong); }
+    .icon-btn.active { background: var(--accent-soft); border-color: #6ee7b7; color: var(--accent-hover); }
+
+    .badge-count {
+      background: var(--indigo);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    /* ================= FLOOR PLAN TABLES (RED=VACANT, AMBER=PENDING, GREEN=FINAL) ================= */
+    .tables-bar {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tables-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tables-bar-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .table-legend {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .legend-pill.vacant { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .legend-pill.pending { background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; }
+    .legend-pill.final { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
+    .legend-pill.total { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+
+    .tables-strip {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 2px 6px;
+      scrollbar-width: thin;
+    }
+
+    .table-pill {
+      width: 96px;
+      min-width: 96px;
+      height: 88px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 6px;
+      border-radius: 13px;
+      border: 2px solid #ef4444;
+      background: #fef2f2;
+      color: #991b1b;
+      transition: transform 0.14s, box-shadow 0.14s;
+      text-align: center;
+      position: relative;
+    }
+
+    .table-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.1);
+    }
+
+    /* VACANT = RED */
+    .table-pill.status-vacant {
+      border-color: #ef4444;
+      background: linear-gradient(160deg, #fff5f5 0%, #fee2e2 100%);
+      color: #991b1b;
+    }
+
+    /* PENDING = AMBER */
+    .table-pill.status-pending {
+      border-color: #f59e0b;
+      background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 100%);
+      color: #92400e;
+    }
+
+    /* FINAL / LOCKED = GREEN */
+    .table-pill.status-final {
+      border-color: #10b981;
+      background: linear-gradient(160deg, #ecfdf5 0%, #d1fae5 100%);
+      color: #065f46;
+    }
+
+    /* Selected table keeps its state color with a crisp dark selection ring */
+    .table-pill.active {
+      box-shadow: 0 0 0 3px #0f172a, 0 8px 18px rgba(15, 23, 42, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .table-pill-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .table-state-tag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .table-pill.status-vacant .table-state-tag { color: #b91c1c; }
+    .table-pill.status-pending .table-state-tag { color: #b45309; }
+    .table-pill.status-final .table-state-tag { color: #047857; }
+
+    .table-pill-meta {
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .table-add-btn {
+      width: 96px;
+      min-width: 96px;
+      height: 88px;
+      border-radius: 13px;
+      border: 2px dashed var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .table-add-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 99px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .status-badge.vacant { background: #fee2e2; color: #b91c1c; }
+    .status-badge.pending { background: #fef3c7; color: #b45309; }
+    .status-badge.final { background: #d1fae5; color: #047857; }
+
+    .locked-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+      font-size: 0.77rem;
+      font-weight: 600;
+      align-items: center;
+      gap: 6px;
+    }
+    .locked-banner.show { display: flex; }
+
+    .tables-bar-header-mob { display: none; }
+
+    /* ================= WORKSPACE ================= */
+    .workspace {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(360px, 0.96fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .left-column { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+
+    /* ================= VOICE CHATBOT HERO ================= */
+    .voice-hero {
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 58%, #134e4a 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      transition: background 0.3s;
+    }
+
+    .voice-hero.listening {
+      background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 45%, #7f1d1d 100%);
+    }
+
+    .voice-hero.speaking {
+      background: linear-gradient(145deg, #0f172a 0%, #1e3a5f 55%, #065f46 100%);
+    }
+
+    .voice-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .voice-main-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 12px 20px 12px 12px;
+      border-radius: 99px;
+      flex: 1;
+      min-width: 240px;
+      text-align: left;
+      transition: all 0.2s;
+    }
+
+    .voice-main-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .voice-main-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .mic-orb {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .voice-hero.listening .mic-orb {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      animation: orb-pulse 1.25s infinite;
+    }
+
+    .voice-hero.speaking .mic-orb {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    @keyframes orb-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .voice-btn-copy strong { display: block; font-size: 1.02rem; font-weight: 700; }
+    .voice-btn-copy small { display: block; font-size: 0.78rem; color: rgba(255, 255, 255, 0.76); margin-top: 2px; }
+
+    .voice-mode-toggle { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.77rem;
+      color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch-label input { accent-color: #10b981; width: 15px; height: 15px; cursor: pointer; }
+
+    /* Live transcript & bot reply strip */
+    .live-strip {
+      margin-top: 14px;
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+    }
+
+    .wave-bars { display: flex; align-items: center; gap: 3px; height: 22px; flex-shrink: 0; }
+    .wave-bars span { width: 3px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); }
+    .voice-hero.listening .wave-bars span { background: #fca5a5; animation: wave 0.85s ease-in-out infinite; }
+    .voice-hero.speaking .wave-bars span { background: #60a5fa; animation: wave 0.7s ease-in-out infinite; }
+    .wave-bars span:nth-child(2) { animation-delay: 0.12s; }
+    .wave-bars span:nth-child(3) { animation-delay: 0.24s; }
+    .wave-bars span:nth-child(4) { animation-delay: 0.36s; }
+    .wave-bars span:nth-child(5) { animation-delay: 0.48s; }
+    @keyframes wave { 0%, 100% { height: 5px; } 50% { height: 22px; } }
+
+    .live-text-wrap { flex: 1; min-width: 0; }
+    .live-text { font-size: 0.94rem; font-weight: 500; color: #f8fafc; word-break: break-word; }
+    .live-text.interim { color: #93c5fd; font-style: italic; }
+    .live-sub { font-size: 0.8rem; color: #a7f3d0; margin-top: 3px; }
+    .live-sub.error { color: #fca5a5; }
+    .live-sub.warn { color: #fde68a; }
+
+    /* Quick chips */
+    .chip-strip { margin-top: 12px; display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .chip-label { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.55); }
+
+    .quick-chip {
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .quick-chip:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+    /* Text command bar */
+    .text-command-bar { margin-top: 13px; display: flex; gap: 8px; }
+    .text-command-bar input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .text-command-bar input:focus { outline: 2px solid #34d399; outline-offset: 1px; }
+    .text-command-bar button {
+      padding: 0 18px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: #10b981;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .text-command-bar button:hover { background: #059669; }
+
+    /* ================= CHATBOT CONVERSATION ================= */
+    .section-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title { font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .section-meta { font-size: 0.75rem; color: var(--muted); }
+
+    .text-link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .text-link-btn:hover { color: var(--danger); background: var(--danger-soft); }
+
+    .conversation-feed {
+      padding: 14px 18px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f8fafc;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .conv-empty { text-align: center; color: var(--muted); font-size: 0.84rem; padding: 18px 10px; }
+
+    .msg-pair { display: flex; flex-direction: column; gap: 5px; animation: fadeSlide 0.2s ease-out; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .bubble { max-width: 90%; padding: 9px 12px; border-radius: 13px; font-size: 0.84rem; line-height: 1.4; }
+    .bubble.user { align-self: flex-end; background: #0f172a; color: #f8fafc; border-bottom-right-radius: 4px; }
+    .bubble.bot { align-self: flex-start; background: #fff; border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+    .bubble.bot.warn { border-color: #fcd34d; background: var(--amber-soft); }
+    .bubble.bot.error { border-color: #fecaca; background: var(--danger-soft); color: #991b1b; }
+
+    .bot-reply-text { font-weight: 500; margin-bottom: 4px; }
+    .bot-reply-text strong { color: var(--accent-hover); }
+    .bubble-time { font-size: 0.67rem; opacity: 0.65; margin-left: 6px; }
+
+    .tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 0.71rem; font-weight: 600; margin: 2px 3px 0 0; }
+    .tag-add { background: #dcfce7; color: #166534; }
+    .tag-del { background: #fee2e2; color: #991b1b; }
+    .tag-upd { background: #dbeafe; color: #1e40af; }
+    .tag-info { background: #e0e7ff; color: #3730a3; }
+    .tag-warn { background: #fef3c7; color: #92400e; }
+
+    /* ================= MENU BROWSER ================= */
+    .menu-toolbar { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .menu-search { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; font-size: 0.85rem; background: var(--surface-soft); }
+    .menu-search:focus { outline: none; border-color: var(--accent); background: #fff; }
+    .cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+
+    .cat-tab {
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.77rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .cat-tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    .menu-grid {
+      padding: 14px 18px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+
+    .menu-card {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px;
+      background: var(--surface);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      position: relative;
+      transition: all 0.15s;
+    }
+    .menu-card:hover { border-color: #6ee7b7; background: var(--accent-soft); }
+    .menu-card-cat { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+    .menu-card-name { font-size: 0.87rem; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .menu-card-bottom { display: flex; align-items: center; justify-content: space-between; }
+    .menu-card-price { font-size: 0.88rem; font-weight: 700; color: var(--accent-hover); }
+    .menu-card-unit { font-size: 0.71rem; color: var(--muted); }
+    .menu-card-qty-badge {
+      position: absolute; top: 7px; right: 7px;
+      background: var(--accent); color: #fff;
+      font-size: 0.66rem; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+    }
+
+    /* ================= BILL / CART ================= */
+    .bill-column { position: sticky; top: 72px; }
+    .bill-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column; }
+
+    .bill-header { padding: 15px 18px 13px; background: linear-gradient(180deg, #f8fafc 0%, #fff 100%); border-bottom: 1px dashed var(--border-strong); }
+    .bill-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .bill-title-row h2 { font-size: 1.04rem; font-weight: 800; }
+    .bill-no-chip { font-size: 0.73rem; font-weight: 700; background: var(--indigo-soft); color: var(--indigo); padding: 3px 8px; border-radius: 6px; }
+    .bill-date { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .print-only-header, .print-meta-line, .print-footer { display: none; }
+
+    .bill-meta-grid { display: grid; grid-template-columns: 1fr 0.75fr 1.15fr; gap: 8px; margin-top: 11px; }
+    .meta-field label { display: block; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+    .meta-field input, .meta-field select { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.81rem; background: #fff; }
+
+    .bill-table-wrap { max-height: 340px; overflow-y: auto; padding: 0 18px; }
+    table.bill-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.bill-table th {
+      position: sticky; top: 0; background: #fff; text-align: left;
+      padding: 9px 4px 7px; font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border);
+    }
+    table.bill-table td { padding: 9px 4px; border-bottom: 1px dashed var(--border); vertical-align: middle; }
+    .text-right { text-align: right !important; }
+    .text-center { text-align: center !important; }
+
+    .bill-row-flash { animation: rowFlash 1.1s ease-out; }
+    @keyframes rowFlash { 0% { background: #a7f3d0; } 100% { background: transparent; } }
+
+    .item-name-cell strong { display: block; font-size: 0.86rem; }
+    .item-name-cell small { color: var(--muted); font-size: 0.71rem; }
+
+    .qty-stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: var(--surface-soft); }
+    .qty-stepper button { width: 25px; height: 25px; border: none; background: transparent; font-weight: 700; font-size: 0.92rem; }
+    .qty-stepper button:hover { background: var(--border); }
+    .qty-stepper span { min-width: 28px; text-align: center; font-weight: 700; font-size: 0.82rem; }
+    .print-qty { display: none; }
+
+    .del-row-btn { background: none; border: none; color: #94a3b8; font-size: 0.92rem; padding: 4px 6px; border-radius: 6px; }
+    .del-row-btn:hover { color: var(--danger); background: var(--danger-soft); }
+
+    .bill-empty { text-align: center; padding: 34px 14px; color: var(--muted); }
+    .bill-empty-icon { font-size: 2rem; margin-bottom: 5px; }
+    .bill-empty strong { display: block; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 3px; }
+    .bill-empty small { font-size: 0.77rem; }
+
+    .bill-totals { padding: 13px 18px; border-top: 2px solid var(--border); background: var(--surface-soft); }
+    .total-line { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 6px; }
+    .discount-inline { display: inline-flex; align-items: center; gap: 4px; }
+    .discount-inline input { width: 54px; padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 0.78rem; text-align: right; background: #fff; }
+    .discount-inline select { padding: 2px 4px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 0.75rem; background: #fff; }
+    .gst-toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+    .grand-total-bar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 9px; border-top: 1px dashed var(--border-strong); }
+    .grand-total-bar span:first-child { font-size: 0.93rem; font-weight: 800; }
+    .grand-total-val { font-size: 1.48rem; font-weight: 800; color: var(--accent-hover); }
+
+    .payment-row { display: flex; gap: 6px; margin-top: 9px; }
+    .pay-btn { flex: 1; padding: 6px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); }
+    .pay-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    .bill-actions { padding: 12px 18px 15px; display: grid; grid-template-columns: auto auto 1fr 1.35fr; gap: 7px; background: #fff; border-top: 1px solid var(--border); }
+    .btn { padding: 10px 11px; border-radius: 10px; font-size: 0.83rem; font-weight: 700; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface-soft); border-color: var(--border); color: var(--text-secondary); }
+    .btn-danger-soft { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+    .btn-new { background: var(--indigo-soft); border-color: #c7d2fe; color: var(--indigo); }
+    .btn-print { background: linear-gradient(135deg, #059669, #047857); color: #fff; }
+
+    /* ================= MOBILE NAV (HIDDEN ON DESKTOP) ================= */
+    .mobile-nav { display: none; }
+    .mobile-mic-stage-extra { display: none; }
+
+    /* ================= MOBILE VOICE-ONLY FIRST EXPERIENCE ================= */
+    @media (max-width: 820px) {
+      body {
+        background: #0f172a;
+        padding-bottom: 72px;
+      }
+
+      body.mob-view-cart,
+      body.mob-view-tables,
+      body.mob-view-chat,
+      body.mob-view-menu {
+        background: var(--bg);
+      }
+
+      .topbar {
+        padding: 9px 14px;
+        background: #0f172a;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      body.mob-view-cart .topbar,
+      body.mob-view-tables .topbar,
+      body.mob-view-chat .topbar,
+      body.mob-view-menu .topbar {
+        background: #fff;
+        border-bottom-color: var(--border);
+      }
+
+      .hotel-name-input { color: #fff; width: 170px; font-size: 0.96rem; }
+      body.mob-view-cart .hotel-name-input,
+      body.mob-view-tables .hotel-name-input,
+      body.mob-view-chat .hotel-name-input,
+      body.mob-view-menu .hotel-name-input { color: var(--text); }
+
+      .brand-sub { color: rgba(255, 255, 255, 0.65); }
+      body.mob-view-cart .brand-sub,
+      body.mob-view-tables .brand-sub,
+      body.mob-view-chat .brand-sub,
+      body.mob-view-menu .brand-sub { color: var(--muted); }
+
+      /* Hide desktop toolbar clutter on Voice home screen */
+      .topbar-controls { gap: 6px; }
+      #langSelect, #helpBtn, #menuMgrBtn, #historyBtn { display: none; }
+      body.mob-view-cart #menuMgrBtn,
+      body.mob-view-menu #menuMgrBtn,
+      body.mob-view-tables #historyBtn,
+      body.mob-view-cart #historyBtn { display: inline-flex; padding: 6px 8px; font-size: 0.74rem; }
+      #ttsToggleBtn { padding: 6px 9px; font-size: 0.75rem; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #fff; }
+      #ttsToggleBtn.active { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #a7f3d0; }
+      body.mob-view-cart #ttsToggleBtn,
+      body.mob-view-tables #ttsToggleBtn,
+      body.mob-view-chat #ttsToggleBtn,
+      body.mob-view-menu #ttsToggleBtn { background: var(--surface); border-color: var(--border); color: var(--text-secondary); }
+
+      .workspace {
+        display: block;
+        padding: 0;
+      }
+
+      /* Toggle views cleanly */
+      .left-column, .bill-column { display: block; }
+      #tablesBar, #voiceHero, #convCard, #menuCard, #billColumn { display: none; }
+
+      body.mob-view-tables #tablesBar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px;
+        gap: 12px;
+      }
+      body.mob-view-tables .tables-bar-label { display: none; }
+      body.mob-view-tables .tables-bar-header-mob {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      body.mob-view-tables .tables-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        overflow: visible;
+      }
+      body.mob-view-tables .table-pill,
+      body.mob-view-tables .table-add-btn {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        padding: 8px 4px;
+      }
+      body.mob-view-tables .table-pill-top { font-size: 0.84rem; }
+      body.mob-view-tables .table-pill-meta { font-size: 0.7rem; }
+
+      body.mob-view-voice #voiceHero {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        min-height: calc(100vh - 132px);
+        min-height: calc(100dvh - 132px);
+        border-radius: 0;
+        padding: 24px 20px 28px;
+        box-shadow: none;
+        gap: 18px;
+      }
+
+      body.mob-view-voice .voice-top-row {
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+
+      /* ONLY the big centered Mic button on mobile */
+      body.mob-view-voice .voice-main-btn {
+        flex-direction: column;
+        background: transparent;
+        border: none;
+        padding: 0;
+        min-width: 0;
+        gap: 18px;
+        align-items: center;
+        text-align: center;
+      }
+
+      body.mob-view-voice .voice-main-btn:hover { background: transparent; }
+
+      body.mob-view-voice .mic-orb {
+        width: 142px;
+        height: 142px;
+        font-size: 3.4rem;
+        box-shadow: 0 14px 44px rgba(16, 185, 129, 0.45);
+      }
+
+      body.mob-view-voice .voice-hero.listening .mic-orb {
+        box-shadow: 0 14px 44px rgba(239, 68, 68, 0.55);
+      }
+
+      body.mob-view-voice .voice-btn-copy strong { font-size: 1.28rem; }
+      body.mob-view-voice .voice-btn-copy small { font-size: 0.86rem; color: rgba(255,255,255,0.72); }
+
+      /* Hide extra controls on mobile voice home for pure mic-only experience */
+      body.mob-view-voice .voice-mode-toggle,
+      body.mob-view-voice .chip-strip,
+      body.mob-view-voice .text-command-bar {
+        display: none !important;
+      }
+
+      body.mob-view-voice .live-strip {
+        width: 100%;
+        max-width: 360px;
+        flex-direction: column;
+        text-align: center;
+        gap: 8px;
+        padding: 14px 16px;
+        margin-top: 0;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      body.mob-view-voice .live-sub { font-size: 0.88rem; }
+
+      body.mob-view-voice .mobile-mic-stage-extra {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.78rem;
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      body.mob-view-voice .mobile-mini-cart-pill {
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: #a7f3d0;
+        padding: 7px 14px;
+        border-radius: 99px;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      body.mob-view-chat #convCard {
+        display: block;
+        margin: 12px;
+      }
+      body.mob-view-chat .conversation-feed { max-height: calc(100dvh - 210px); }
+
+      body.mob-view-menu #menuCard {
+        display: block;
+        margin: 12px;
+      }
+      body.mob-view-menu .menu-grid { max-height: calc(100dvh - 270px); }
+
+      body.mob-view-cart #billColumn {
+        display: block;
+        position: static;
+        padding: 12px;
+      }
+      body.mob-view-cart .bill-table-wrap { max-height: none; }
+
+      /* Mobile Bottom Navigation */
+      .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: #0f172a;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        gap: 2px;
+      }
+
+      body.mob-view-cart .mobile-nav,
+      body.mob-view-tables .mobile-nav,
+      body.mob-view-chat .mobile-nav,
+      body.mob-view-menu .mobile-nav {
+        background: #fff;
+        border-top-color: var(--border);
+      }
+
+      .mob-tab {
+        border: none;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.6);
+        padding: 6px 2px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        font-size: 0.66rem;
+        font-weight: 700;
+        position: relative;
+      }
+
+      body.mob-view-cart .mob-tab,
+      body.mob-view-tables .mob-tab,
+      body.mob-view-chat .mob-tab,
+      body.mob-view-menu .mob-tab { color: var(--muted); }
+
+      .mob-tab .mob-icon { font-size: 1.12rem; }
+      .mob-tab.active { color: #34d399; background: rgba(16, 185, 129, 0.14); }
+      body.mob-view-cart .mob-tab.active,
+      body.mob-view-tables .mob-tab.active,
+      body.mob-view-chat .mob-tab.active,
+      body.mob-view-menu .mob-tab.active { color: var(--accent-hover); background: var(--accent-soft); }
+
+      .mob-cart-badge {
+        position: absolute;
+        top: 2px;
+        right: 14%;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.62rem;
+        font-weight: 800;
+        padding: 0 5px;
+        border-radius: 99px;
+        min-width: 16px;
+      }
+      .mob-cart-badge.bump { animation: bump 0.35s ease; }
+      @keyframes bump { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
+    }
+
+    /* ================= MODALS ================= */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(3px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 660px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-header { padding: 15px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 1rem; font-weight: 800; }
+    .close-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 1rem; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); }
+    .form-field input, .form-field select { padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; font-size: 0.87rem; }
+
+    .modal-list-item, .history-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+    }
+    .modal-list-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .history-card { display: flex; flex-direction: column; gap: 5px; }
+    .history-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .history-items { font-size: 0.81rem; color: var(--text-secondary); }
+    .history-transcript { font-size: 0.75rem; color: var(--muted); background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; }
+
+    .help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; }
+    .help-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.79rem; }
+    .help-box strong { display: block; margin-bottom: 4px; }
+    .help-box code { display: inline-block; background: #fff; border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; margin: 2px 2px 0 0; font-size: 0.73rem; color: var(--indigo); }
+
+    /* ================= TOAST ================= */
+    .toast-container {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      max-width: 92vw;
+    }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+    .toast.success { background: #047857; }
+    .toast.warn { background: #b45309; }
+    .toast.error { background: #b91c1c; }
+
+    /* ================= THERMAL PRINT (80mm) ================= */
+    @media print {
+      @page { size: 80mm auto; margin: 0; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+      .no-print, .topbar, .tables-bar, .left-column, .mobile-nav, .overlay, .toast-container { display: none !important; }
+      .workspace { display: block !important; padding: 0 !important; margin: 0 !important; }
+      #billColumn { display: block !important; position: static !important; width: 80mm !important; padding: 0 !important; }
+      .bill-card { border: none !important; box-shadow: none !important; border-radius: 0 !important; width: 80mm !important; font-family: 'Courier New', monospace !important; color: #000 !important; }
+      .print-only-header { display: block !important; text-align: center; margin-bottom: 6px; }
+      .print-meta-line { display: flex !important; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 11px; margin-top: 6px; }
+      .bill-header { background: #fff !important; padding: 8px 8px 6px !important; border-bottom: 1px dashed #000 !important; }
+      .bill-title-row { justify-content: center; text-align: center; }
+      .bill-table-wrap { max-height: none !important; overflow: visible !important; padding: 0 8px !important; }
+      table.bill-table { font-size: 11px !important; }
+      table.bill-table th, table.bill-table td { padding: 4px 2px !important; color: #000 !important; border-color: #000 !important; }
+      .qty-stepper { display: none !important; }
+      .print-qty { display: inline !important; font-weight: 700; }
+      .bill-totals { background: #fff !important; border-top: 1px dashed #000 !important; padding: 8px !important; }
+      .total-line, .grand-total-bar span { color: #000 !important; font-size: 11px !important; }
+      .grand-total-val { font-size: 15px !important; color: #000 !important; }
+      .print-footer { display: block !important; text-align: center; font-size: 11px; padding: 8px 6px 4px; border-top: 1px dashed #000; }
+    }
+  </style>
+</head>
+<body class="mob-view-voice">
+
+  <!-- TOP BAR -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">🤖</div>
+        <div class="brand-text">
+          <input id="hotelNameInput" class="hotel-name-input" type="text" value="Royal Spice Hotel" aria-label="Hotel name" />
+          <div class="brand-sub">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="topStatusText">Voice Chatbot Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <select id="langSelect" class="pill-select" title="Recognition language">
+          <option value="en-IN">🇮🇳 English (IN)</option>
+          <option value="hi-IN">🇮🇳 Hinglish / Hindi</option>
+          <option value="en-US">🇺🇸 English (US)</option>
+        </select>
+
+        <button id="ttsToggleBtn" class="icon-btn active" type="button" title="Toggle voice replies">
+          <span id="ttsIcon">🔊</span> Voice
+        </button>
+        <button id="helpBtn" class="icon-btn" type="button">💡 Guide</button>
+        <button id="menuMgrBtn" class="icon-btn" type="button">🍽️ Menu</button>
+        <button id="historyBtn" class="icon-btn" type="button">🗂️ Bills <span id="historyCount" class="badge-count">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FLOOR PLAN TABLES BAR (RED = VACANT, AMBER = PENDING, GREEN = FINAL LOCKED) -->
+  <section id="tablesBar" class="tables-bar no-print" aria-label="Restaurant tables">
+    <div class="tables-top-row">
+      <span class="tables-bar-label">🪑 Restaurant Floor Plan</span>
+      <div id="tableLegend" class="table-legend">
+        <span id="legendVacant" class="legend-pill vacant">🔴 0 Vacant</span>
+        <span id="legendPending" class="legend-pill pending">🟡 0 Pending</span>
+        <span id="legendFinal" class="legend-pill final">🟢 0 Final</span>
+        <span id="openTablesSummary" class="legend-pill total">₹0</span>
+      </div>
+    </div>
+    <div id="tablesStrip" class="tables-strip"></div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+
+    <!-- LEFT COLUMN -->
+    <section class="left-column no-print">
+
+      <!-- VOICE CHATBOT HERO (ONLY SCREEN SHOWN ON MOBILE OPEN) -->
+      <div id="voiceHero" class="voice-hero">
+        <div class="voice-top-row">
+          <button id="micBtn" class="voice-main-btn" type="button" aria-label="Tap to speak order">
+            <div class="mic-orb" id="micOrb">🎤</div>
+            <div class="voice-btn-copy">
+              <strong id="micTitle">Tap to Speak</strong>
+              <small id="micSubtitle">Auto-stops after listening. Say add, update, remove, delete, or cart.</small>
+            </div>
+          </button>
+
+          <div class="voice-mode-toggle">
+            <label class="switch-label" title="Off by default so mic stops after each command and never repeats items">
+              <input type="checkbox" id="continuousToggle" />
+              Continuous mode
+            </label>
+            <label class="switch-label">
+              <input type="checkbox" id="autoPrintToggle" />
+              Auto-print on bill
+            </label>
+          </div>
+        </div>
+
+        <div class="live-strip">
+          <div class="wave-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="live-text-wrap">
+            <div id="liveText" class="live-text">Hi! Tap the mic and tell me your order.</div>
+            <div id="liveFeedback" class="live-sub">Try: "Dal Tadka, Dal Fry" • "Remove Dal Fry" • "Update Dal Tadka 2" • "Cart"</div>
+          </div>
+        </div>
+
+        <div class="mobile-mic-stage-extra">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button id="mobileTablePill" type="button" class="mobile-mini-cart-pill" style="background:rgba(99,102,241,0.22); border-color:rgba(165,180,252,0.45); color:#e0e7ff;">🪑 Table 1</button>
+            <button id="mobileCartPill" type="button" class="mobile-mini-cart-pill">🛒 0 items • ₹0</button>
+          </div>
+          <div>Try: "Table 1 dal fry" • "Table 2 roti" • "Remove" • "All tables"</div>
+        </div>
+
+        <div class="chip-strip">
+          <span class="chip-label">Try:</span>
+          <button class="quick-chip" type="button" data-cmd="Table 1 Dal Tadka, Dal Fry">T1: 2 Dals</button>
+          <button class="quick-chip" type="button" data-cmd="Table 2 2 butter naan paneer butter masala">T2: Naan + PBM</button>
+          <button class="quick-chip" type="button" data-cmd="how many tables are empty">Empty Tables?</button>
+          <button class="quick-chip" type="button" data-cmd="how many pending bills">Pending Bills?</button>
+          <button class="quick-chip" type="button" data-cmd="table 1 final bill">T1 Final Bill</button>
+          <button class="quick-chip" type="button" data-cmd="all tables">Floor Status</button>
+          <button class="quick-chip" type="button" data-cmd="close table 1">Free T1</button>
+        </div>
+
+        <form id="manualForm" class="text-command-bar" autocomplete="off">
+          <input id="commandInput" type="text" placeholder='Try: "table 1 dal fry", "table 2 2 naan", "move table 1 to table 3", "all tables"' />
+          <button type="submit">Send ↵</button>
+        </form>
+      </div>
+
+      <!-- CHATBOT CONVERSATION LOG -->
+      <div id="convCard" class="card">
+        <div class="section-header">
+          <div>
+            <div class="section-title">💬 Voice Chatbot Conversation</div>
+            <div class="section-meta">Every voice command &amp; bot reply is stored with the bill</div>
+          </div>
+          <button id="clearLogBtn" class="text-link-btn" type="button">Clear chat</button>
+        </div>
+        <div id="conversationFeed" class="conversation-feed">
+          <div class="conv-empty">Tap the mic and say "Dal Fry", "Remove Dal Fry", "Update Dal Fry to 2", or "Cart".</div>
+        </div>
+      </div>
+
+      <!-- QUICK MENU -->
+      <div id="menuCard" class="card">
+        <div class="section-header">
+          <div class="section-title">📋 Menu <span id="menuCountLabel" class="section-meta"></span></div>
+          <div class="section-meta">Tap to add or speak dish name</div>
+        </div>
+        <div class="menu-toolbar">
+          <input id="menuSearchInput" class="menu-search" type="search" placeholder="Search dishes..." />
+          <div id="categoryTabs" class="cat-tabs"></div>
+        </div>
+        <div id="menuGrid" class="menu-grid"></div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: LIVE CART / BILL -->
+    <section id="billColumn" class="bill-column">
+      <div class="bill-card" id="printableBill">
+        <div class="bill-header">
+          <div class="print-only-header">
+            <div id="printHotelName" style="font-size:16px; font-weight:800;">Royal Spice Hotel</div>
+            <div style="font-size:10px;">Tax Invoice</div>
+          </div>
+
+          <div class="bill-title-row">
+            <div>
+              <h2>🛒 <span id="activeTableTitle">Table 1</span> <span id="tableStatusBadge" class="status-badge vacant">Vacant</span></h2>
+              <div id="billDate" class="bill-date"></div>
+            </div>
+            <span id="billNoBadge" class="bill-no-chip">#1001</span>
+          </div>
+
+          <div id="lockedBanner" class="locked-banner no-print">
+            <span>🔒</span>
+            <span>Final bill generated — locked. No changes allowed. Say <strong>"Close <span id="lockedTableName">Table 1</span>"</strong> or tap <strong>Free Table</strong> to reset.</span>
+          </div>
+
+          <div class="bill-meta-grid no-print">
+            <div class="meta-field">
+              <label for="orderTypeSelect">Type</label>
+              <select id="orderTypeSelect">
+                <option value="Dine-In">Dine-In</option>
+                <option value="Takeaway">Takeaway</option>
+              </select>
+            </div>
+            <div class="meta-field">
+              <label for="tableInput">Table #</label>
+              <input id="tableInput" type="text" placeholder="e.g. 4" maxlength="10" />
+            </div>
+            <div class="meta-field">
+              <label for="customerInput">Customer</label>
+              <input id="customerInput" type="text" placeholder="Walk-in" maxlength="40" />
+            </div>
+          </div>
+
+          <div id="printMetaLine" class="print-meta-line"></div>
+        </div>
+
+        <div class="bill-table-wrap">
+          <table class="bill-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Rate</th>
+                <th class="text-right">Amt</th>
+                <th class="no-print"></th>
+              </tr>
+            </thead>
+            <tbody id="billBody"></tbody>
+          </table>
+        </div>
+
+        <div class="bill-totals">
+          <div class="total-line">
+            <span>Subtotal</span>
+            <span><small id="itemCountText" style="color:var(--muted); margin-right:6px;">0 items</small> ₹<span id="subTotal">0.00</span></span>
+          </div>
+
+          <div class="total-line no-print">
+            <span class="discount-inline">
+              Discount
+              <input id="discountInput" type="number" min="0" step="1" value="0" />
+              <select id="discountTypeSelect">
+                <option value="percent">%</option>
+                <option value="flat">₹</option>
+              </select>
+            </span>
+            <span style="color:var(--danger);">-₹<span id="discountAmount">0.00</span></span>
+          </div>
+
+          <div id="printDiscountLine" class="total-line" style="display:none;">
+            <span id="printDiscountLabel">Discount</span>
+            <span>-₹<span id="printDiscountAmount">0.00</span></span>
+          </div>
+
+          <div class="total-line">
+            <label class="gst-toggle">
+              <input id="gstToggle" class="no-print" type="checkbox" checked />
+              <span>GST (CGST 2.5% + SGST 2.5%)</span>
+            </label>
+            <span>₹<span id="gstTotal">0.00</span></span>
+          </div>
+
+          <div id="gstSplitLine" class="total-line" style="font-size:0.73rem; color:var(--muted); margin-top:-3px;">
+            <span>CGST ₹<span id="cgstAmount">0.00</span> • SGST ₹<span id="sgstAmount">0.00</span></span>
+            <span>Round: <span id="roundOffText">₹0.00</span></span>
+          </div>
+
+          <div class="grand-total-bar">
+            <span>GRAND TOTAL</span>
+            <span class="grand-total-val">₹<span id="grandTotal">0</span></span>
+          </div>
+
+          <div class="payment-row no-print" id="paymentRow">
+            <button type="button" class="pay-btn active" data-pay="Cash">💵 Cash</button>
+            <button type="button" class="pay-btn" data-pay="UPI">📱 UPI</button>
+            <button type="button" class="pay-btn" data-pay="Card">💳 Card</button>
+          </div>
+          <div id="printPaymentLine" class="total-line" style="display:none; margin-top:4px;">
+            <span>Payment</span>
+            <strong id="printPaymentText">Cash</strong>
+          </div>
+        </div>
+
+        <div class="bill-actions no-print">
+          <button id="undoBtn" class="btn btn-ghost" type="button" title="Undo" disabled>↩</button>
+          <button id="clearCartBtn" class="btn btn-danger-soft" type="button" title="Clear cart">🗑</button>
+          <button id="newBillBtn" class="btn btn-new" type="button">New Bill</button>
+          <button id="printBtn" class="btn btn-print" type="button">🖨️ Bill</button>
+        </div>
+
+        <div class="print-footer">
+          <div><strong>Thank you for dining with us!</strong></div>
+          <div>Please visit again</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav no-print" aria-label="Mobile navigation">
+    <button type="button" class="mob-tab active" data-mob-view="voice">
+      <span class="mob-icon">🎤</span>
+      <span>Mic</span>
+    </button>
+    <button type="button" class="mob-tab" data-mob-view="tables">
+      <span class="mob-icon">🪑</span>
+      <span>Tables</span>
+    </button>
+    <button type="button" class="mob-tab" data-mob-view="cart">
+      <span class="mob-icon">🛒</span>
+      <span>Cart</span>
+      <span id="mobCartBadge" class="mob-cart-badge" style="display:none;">0</span>
+    </button>
+    <button type="button" class="mob-tab" data-mob-view="chat">
+      <span class="mob-icon">💬</span>
+      <span>Chat</span>
+    </button>
+    <button type="button" class="mob-tab" data-mob-view="menu">
+      <span class="mob-icon">📋</span>
+      <span>Menu</span>
+    </button>
+  </nav>
+
+  <!-- VOICE GUIDE MODAL -->
+  <div id="helpModal" class="overlay no-print" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>💡 Voice Chatbot Command Guide</h3>
+        <button class="close-btn" type="button" data-close="helpModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-grid">
+          <div class="help-box">
+            <strong>Table Status &amp; Queries</strong>
+            <code>how many tables are empty</code>
+            <code>vacant tables / khali table</code>
+            <code>how many pending bills</code>
+            <code>final bills</code>
+            <code>table 1 status</code>
+            <code>all tables</code>
+          </div>
+          <div class="help-box">
+            <strong>Multi-Table Billing &amp; Lock</strong>
+            <code>table 1 dal tadka dal fry</code>
+            <code>table 2 2 butter naan</code>
+            <code>table 1 final bill</code> (locks bill!)
+            <code>close table 1</code> (makes vacant)
+            <code>move table 1 to table 3</code>
+          </div>
+          <div class="help-box">
+            <strong>Add items</strong>
+            <code>Dal Tadka, Dal Fry, Dal Makhani</code>
+            <code>add 2 butter naan</code>
+            <code>add</code> (repeats last item)
+          </div>
+          <div class="help-box">
+            <strong>Update exact quantity</strong>
+            <code>update dal fry to 3</code>
+            <code>change naan to 5</code>
+            <code>dal fry update 2</code>
+          </div>
+          <div class="help-box">
+            <strong>Remove / Delete items</strong>
+            <code>remove dal fry</code>
+            <code>dal fry remove</code>
+            <code>delete 1 butter naan</code>
+            <code>delete last</code>
+            <code>clear cart</code>
+          </div>
+          <div class="help-box">
+            <strong>Cart &amp; Bill</strong>
+            <code>cart</code> / <code>show cart</code>
+            <code>total</code> / <code>kitna hua</code>
+            <code>table 4</code>
+            <code>discount 10 percent</code>
+            <code>generate bill</code>
+            <code>new customer</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANAGE MENU MODAL -->
+  <div id="menuModal" class="overlay no-print" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🍽️ Manage Menu</h3>
+        <button class="close-btn" type="button" data-close="menuModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="addMenuItemForm" class="form-grid">
+          <div class="form-field">
+            <label>Dish Name *</label>
+            <input id="newDishName" type="text" placeholder="e.g. Veg Pulao" required />
+          </div>
+          <div class="form-field">
+            <label>Category</label>
+            <select id="newDishCategory">
+              <option>Dal &amp; Curries</option>
+              <option>Paneer &amp; Veg</option>
+              <option>Non-Veg</option>
+              <option>Breads</option>
+              <option>Rice &amp; Biryani</option>
+              <option>Starters &amp; Sides</option>
+              <option>Beverages &amp; Desserts</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Price (₹) *</label>
+            <input id="newDishPrice" type="number" min="1" step="0.5" placeholder="180" required />
+          </div>
+          <div class="form-field">
+            <label>Unit</label>
+            <input id="newDishUnit" type="text" value="plate" />
+          </div>
+          <div class="form-field full">
+            <label>Voice Aliases (comma separated)</label>
+            <input id="newDishAliases" type="text" placeholder="veg pulav, pulao" />
+          </div>
+          <div class="form-field full" style="flex-direction:row; justify-content:space-between; align-items:center;">
+            <button id="resetMenuBtn" class="btn btn-ghost" type="button">Reset Default</button>
+            <button class="btn btn-print" type="submit">+ Add Dish</button>
+          </div>
+        </form>
+        <hr style="border:none; border-top:1px solid var(--border);" />
+        <div id="menuManagerList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BILLS HISTORY MODAL -->
+  <div id="historyModal" class="overlay no-print" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🗂️ Saved Bills</h3>
+        <button class="close-btn" type="button" data-close="historyModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div id="historySummaryStats" class="section-meta"></div>
+          <div style="display:flex; gap:8px;">
+            <button id="exportCsvBtn" class="icon-btn" type="button">⬇ CSV</button>
+            <button id="clearHistoryBtn" class="icon-btn" type="button" style="color:var(--danger);">🗑 Clear</button>
+          </div>
+        </div>
+        <div id="historyList" style="display:flex; flex-direction:column; gap:9px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container no-print"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. MENU & STORAGE
+      // =========================================================================
+      const STORAGE_KEYS = {
+        menu: "voicebill_menu_v5",
+        tables: "voicebill_tables_v5",
+        activeKey: "voicebill_active_key_v5",
+        history: "voicebill_history_v5",
+        settings: "voicebill_settings_v5"
+      };
+
+      const DEFAULT_MENU = [
+        { id: 1, name: "Dal Fry", category: "Dal & Curries", aliases: ["daal fry", "doll fry", "dalfry"], unit: "qt", price: 140 },
+        { id: 2, name: "Dal Tadka", category: "Dal & Curries", aliases: ["daal tadka", "dal tarka", "daal tarka", "daltadka", "yellow dal tadka"], unit: "qt", price: 160 },
+        { id: 3, name: "Dal Makhani", category: "Dal & Curries", aliases: ["daal makhani", "dal makhni", "daal makhni", "doll makhani", "dal makhan", "makhani dal", "dalmakhani"], unit: "qt", price: 210 },
+        { id: 4, name: "Mix Veg", category: "Dal & Curries", aliases: ["mixed veg", "mix vegetable"], unit: "qt", price: 180 },
+        { id: 5, name: "Chana Masala", category: "Dal & Curries", aliases: ["chole", "chola masala", "channa masala"], unit: "qt", price: 170 },
+        { id: 6, name: "Paneer Butter Masala", category: "Paneer & Veg", aliases: ["panir butter masala", "pbm", "butter paneer", "paneer masala"], unit: "qt", price: 260 },
+        { id: 7, name: "Kadai Paneer", category: "Paneer & Veg", aliases: ["kadhai paneer", "karahi paneer", "kadai panir"], unit: "qt", price: 250 },
+        { id: 8, name: "Shahi Paneer", category: "Paneer & Veg", aliases: ["sahi paneer", "shai paneer"], unit: "qt", price: 265 },
+        { id: 9, name: "Paneer Tikka", category: "Paneer & Veg", aliases: ["panir tikka", "paneer tika"], unit: "plate", price: 240 },
+        { id: 10, name: "Butter Chicken", category: "Non-Veg", aliases: ["murgh makhani", "buter chicken"], unit: "qt", price: 320 },
+        { id: 11, name: "Chicken Tikka Masala", category: "Non-Veg", aliases: ["chicken tikka", "ctm"], unit: "qt", price: 310 },
+        { id: 12, name: "Chicken Biryani", category: "Non-Veg", aliases: ["biryani", "chicken biriyani", "chiken biryani"], unit: "plate", price: 280 },
+        { id: 13, name: "Butter Naan", category: "Breads", aliases: ["butter nan", "naan", "nan", "buter naan"], unit: "pc", price: 45 },
+        { id: 14, name: "Garlic Naan", category: "Breads", aliases: ["garlic nan"], unit: "pc", price: 60 },
+        { id: 15, name: "Tandoori Roti", category: "Breads", aliases: ["roti", "tanduri roti", "butter roti"], unit: "pc", price: 25 },
+        { id: 16, name: "Laccha Paratha", category: "Breads", aliases: ["lachha paratha", "paratha", "lacha paratha"], unit: "pc", price: 50 },
+        { id: 17, name: "Jeera Rice", category: "Rice & Biryani", aliases: ["jira rice", "jeera bhat", "jera rice"], unit: "plate", price: 130 },
+        { id: 18, name: "Plain Rice", category: "Rice & Biryani", aliases: ["steamed rice", "steam rice", "rice", "chawal"], unit: "plate", price: 100 },
+        { id: 19, name: "Veg Biryani", category: "Rice & Biryani", aliases: ["veg biriyani", "vegetable biryani"], unit: "plate", price: 210 },
+        { id: 20, name: "Masala Papad", category: "Starters & Sides", aliases: ["papad", "masala papdi"], unit: "pc", price: 40 },
+        { id: 21, name: "Veg Raita", category: "Starters & Sides", aliases: ["raita", "boondi raita", "curd"], unit: "bowl", price: 70 },
+        { id: 22, name: "Green Salad", category: "Starters & Sides", aliases: ["salad"], unit: "plate", price: 60 },
+        { id: 23, name: "Cold Coffee", category: "Beverages & Desserts", aliases: ["coffee", "cold kofi"], unit: "glass", price: 90 },
+        { id: 24, name: "Sweet Lassi", category: "Beverages & Desserts", aliases: ["lassi", "punjabi lassi"], unit: "glass", price: 75 },
+        { id: 25, name: "Masala Chai", category: "Beverages & Desserts", aliases: ["chai", "tea", "masala tea"], unit: "cup", price: 35 },
+        { id: 26, name: "Mineral Water", category: "Beverages & Desserts", aliases: ["water", "water bottle", "paani", "pani", "bisleri"], unit: "bottle", price: 25 },
+        { id: 27, name: "Gulab Jamun", category: "Beverages & Desserts", aliases: ["jamun", "gulab jamoon"], unit: "plate", price: 80 }
+      ];
+
+      let menuDatabase = loadJSON(STORAGE_KEYS.menu, DEFAULT_MENU);
+      let billsHistory = loadJSON(STORAGE_KEYS.history, []);
+      // continuous defaults to FALSE so mic stops cleanly after each utterance (prevents repeat adding!)
+      let settings = Object.assign({
+        hotelName: "Royal Spice Hotel",
+        lang: "en-IN",
+        ttsEnabled: true,
+        continuous: false,
+        autoPrint: false,
+        nextBillNo: 1001
+      }, loadJSON(STORAGE_KEYS.settings, {}));
+
+      let tables = loadJSON(STORAGE_KEYS.tables, {});
+      let activeTableKey = loadJSON(STORAGE_KEYS.activeKey, "table-1");
+      if (typeof tables !== "object" || tables === null || Array.isArray(tables)) tables = {};
+
+      // Pre-seed Table 1..8 and Takeaway so floor plan squares are ready immediately
+      ["1", "2", "3", "4", "5", "6", "7", "8", "takeaway"].forEach(id => ensureTableObj(id));
+      if (!tables[activeTableKey]) activeTableKey = "table-1";
+      let state = tables[activeTableKey];
+
+      let undoStacks = {};
+      let selectedCategory = "All";
+      let lastFlashIds = new Set();
+
+      // Speech state guards
+      let recognition = null;
+      let isListening = false;
+      let isSpeaking = false;
+      let userStoppedMic = true;
+      let sessionHandledFinal = false; // prevents Android Chrome duplicate final firing in one turn
+      let lastProcessedText = "";
+      let lastProcessedAt = 0;
+      let silenceTimer = null;
+      let restartTimer = null;
+      const SILENCE_AUTO_STOP_MS = 5500;
+      const DUPLICATE_WINDOW_MS = 2200;
+
+      function normalizeTableInfo(raw) {
+        const clean = String(raw ?? "").trim().toLowerCase();
+        if (!clean || clean === "takeaway" || clean === "parcel" || clean === "takeout" || clean === "counter") {
+          return { key: "takeaway", label: "Takeaway", tableNo: "", orderType: "Takeaway" };
+        }
+        const t = clean.replace(/^table[\s-]*/i, "").replace(/^t(?=\d)/i, "").trim().toUpperCase();
+        return { key: `table-${t.toLowerCase()}`, label: `Table ${t}`, tableNo: t, orderType: "Dine-In" };
+      }
+
+      function createFreshBillState(billNo, info) {
+        const tInfo = info || { key: "table-1", label: "Table 1", tableNo: "1", orderType: "Dine-In" };
+        return {
+          key: tInfo.key,
+          label: tInfo.label,
+          billNo,
+          createdAt: new Date().toISOString(),
+          finalized: false,
+          finalizedAt: null,
+          orderType: tInfo.orderType,
+          tableNo: tInfo.tableNo,
+          customerName: "",
+          items: [],
+          discountValue: 0,
+          discountType: "percent",
+          gstEnabled: true,
+          paymentMode: "Cash",
+          conversation: [],
+          lastAddedItemId: null
+        };
+      }
+
+      // Single source of truth for the 3-state table lifecycle:
+      // 'vacant' (RED: empty), 'pending' (AMBER: items added, final bill not generated), 'final' (GREEN: locked)
+      function getTableStatus(bill) {
+        if (!bill) return "vacant";
+        if (bill.finalized === true) return "final";
+        if (Array.isArray(bill.items) && bill.items.length > 0) return "pending";
+        return "vacant";
+      }
+
+      function isBillLocked(bill = state) {
+        return getTableStatus(bill) === "final";
+      }
+
+      function getTableCountsSummary() {
+        const vacant = [];
+        const pending = [];
+        const final = [];
+        let pendingTotal = 0;
+        let finalTotal = 0;
+        for (const k of getOrderedTableKeys()) {
+          const b = tables[k];
+          const status = getTableStatus(b);
+          const t = computeTotalsFor(b);
+          const info = { key: k, label: b.label, billNo: b.billNo, itemCount: t.itemCount, grandTotal: t.grandTotal, status };
+          if (status === "final") {
+            final.push(info);
+            finalTotal += t.grandTotal;
+          } else if (status === "pending") {
+            pending.push(info);
+            pendingTotal += t.grandTotal;
+          } else {
+            vacant.push(info);
+          }
+        }
+        return { vacant, pending, final, pendingTotal, finalTotal, openTotal: pendingTotal + finalTotal };
+      }
+
+      function ensureTableObj(raw) {
+        const info = normalizeTableInfo(raw);
+        if (!tables[info.key]) {
+          tables[info.key] = createFreshBillState(settings.nextBillNo++, info);
+        } else {
+          if (!Array.isArray(tables[info.key].items)) tables[info.key].items = [];
+          if (!Array.isArray(tables[info.key].conversation)) tables[info.key].conversation = [];
+          tables[info.key].key = info.key;
+          tables[info.key].label = info.label;
+          tables[info.key].tableNo = info.tableNo;
+          tables[info.key].orderType = info.orderType;
+        }
+        return tables[info.key];
+      }
+
+      function switchTable(raw, silent = false) {
+        const bill = ensureTableObj(raw);
+        activeTableKey = bill.key;
+        state = tables[activeTableKey];
+        if (!undoStacks[activeTableKey]) undoStacks[activeTableKey] = [];
+        saveAll();
+        syncMetaInputs();
+        renderAll();
+        if (!silent) {
+          const t = computeTotalsFor(state);
+          showToast(t.itemCount > 0 ? `${state.label}: ${formatQty(t.itemCount)} items • ₹${t.grandTotal}` : `Switched to ${state.label}`, "info");
+        }
+        return state;
+      }
+
+      function getUndoStack() {
+        if (!undoStacks[activeTableKey]) undoStacks[activeTableKey] = [];
+        return undoStacks[activeTableKey];
+      }
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+        } catch {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveAll() {
+        try {
+          tables[activeTableKey] = state;
+          localStorage.setItem(STORAGE_KEYS.menu, JSON.stringify(menuDatabase));
+          localStorage.setItem(STORAGE_KEYS.tables, JSON.stringify(tables));
+          localStorage.setItem(STORAGE_KEYS.activeKey, JSON.stringify(activeTableKey));
+          localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(billsHistory));
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+        } catch {}
+      }
+
+      function pushUndoSnapshot() {
+        if (isBillLocked()) return;
+        const stack = getUndoStack();
+        stack.push(JSON.stringify({
+          items: state.items,
+          discountValue: state.discountValue,
+          discountType: state.discountType,
+          gstEnabled: state.gstEnabled,
+          customerName: state.customerName,
+          paymentMode: state.paymentMode,
+          lastAddedItemId: state.lastAddedItemId
+        }));
+        if (stack.length > 25) stack.shift();
+        updateUndoButton();
+      }
+
+      function performUndo() {
+        if (isBillLocked()) return { ok: false, msg: `${state.label}'s final bill is locked. No changes allowed.` };
+        const stack = getUndoStack();
+        if (stack.length === 0) return { ok: false, msg: `Nothing to undo on ${state.label}.` };
+        Object.assign(state, JSON.parse(stack.pop()));
+        saveAll();
+        syncMetaInputs();
+        renderAll();
+        updateUndoButton();
+        return { ok: true, msg: `Undid last change on ${state.label}.` };
+      }
+
+      function updateUndoButton() {
+        document.getElementById("undoBtn").disabled = isBillLocked() || getUndoStack().length === 0;
+      }
+
+      function getOrderedTableKeys() {
+        return Object.keys(tables).sort((a, b) => {
+          if (a === "takeaway") return 1;
+          if (b === "takeaway") return -1;
+          const na = tables[a].tableNo || "";
+          const nb = tables[b].tableNo || "";
+          const ia = /^\d+$/.test(na) ? parseInt(na, 10) : Infinity;
+          const ib = /^\d+$/.test(nb) ? parseInt(nb, 10) : Infinity;
+          if (ia !== ib) return ia - ib;
+          return na.localeCompare(nb);
+        });
+      }
+
+      function computeTotalsFor(bill) {
+        const items = bill.items || [];
+        const subTotal = round2(items.reduce((s, i) => s + i.qty * i.price, 0));
+        const itemCount = round2(items.reduce((s, i) => s + i.qty, 0));
+        const rawDisc = bill.discountType === "percent"
+          ? subTotal * (Math.min(100, Math.max(0, Number(bill.discountValue) || 0)) / 100)
+          : Math.max(0, Number(bill.discountValue) || 0);
+        const discount = round2(Math.min(subTotal, rawDisc));
+        const taxable = round2(subTotal - discount);
+        const gst = bill.gstEnabled ? round2(taxable * 0.05) : 0;
+        const cgst = round2(gst / 2);
+        const sgst = round2(gst - cgst);
+        const preRound = round2(taxable + gst);
+        const grandTotal = Math.round(preRound);
+        return { subTotal, itemCount, discount, taxable, gst, cgst, sgst, roundOff: round2(grandTotal - preRound), grandTotal };
+      }
+
+      function getOccupiedTablesSummary() {
+        const open = [];
+        let combinedTotal = 0;
+        for (const k of getOrderedTableKeys()) {
+          const b = tables[k];
+          if (b.items && b.items.length > 0) {
+            const t = computeTotalsFor(b);
+            open.push({ key: k, label: b.label, itemCount: t.itemCount, grandTotal: t.grandTotal });
+            combinedTotal += t.grandTotal;
+          }
+        }
+        return { open, combinedTotal };
+      }
+
+      function transferTable(fromRaw, toRaw) {
+        const fromInfo = normalizeTableInfo(fromRaw);
+        const toInfo = normalizeTableInfo(toRaw);
+        if (fromInfo.key === toInfo.key) return { ok: false, msg: "Source and target table are the same." };
+        const fromBill = ensureTableObj(fromRaw);
+        const fromStatus = getTableStatus(fromBill);
+        if (fromStatus === "vacant") return { ok: false, msg: `${fromInfo.label} is vacant — nothing to move.` };
+        if (fromStatus === "final") return { ok: false, msg: `${fromInfo.label}'s final bill is locked and cannot be moved.` };
+        const toBill = ensureTableObj(toRaw);
+        if (isBillLocked(toBill)) return { ok: false, msg: `${toInfo.label}'s final bill is locked — cannot merge into it.` };
+
+        // Merge items cleanly if target already has items
+        for (const srcItem of fromBill.items) {
+          const idx = toBill.items.findIndex(i => i.id === srcItem.id);
+          if (idx > -1) toBill.items[idx].qty = round2(toBill.items[idx].qty + srcItem.qty);
+          else toBill.items.push(Object.assign({}, srcItem));
+        }
+        if (!toBill.customerName && fromBill.customerName) toBill.customerName = fromBill.customerName;
+        if (!toBill.discountValue && fromBill.discountValue) {
+          toBill.discountValue = fromBill.discountValue;
+          toBill.discountType = fromBill.discountType;
+        }
+        toBill.conversation = [...toBill.conversation, ...fromBill.conversation];
+        toBill.lastAddedItemId = fromBill.lastAddedItemId || toBill.lastAddedItemId;
+
+        // Reset source table back to vacant (RED)
+        tables[fromInfo.key] = createFreshBillState(settings.nextBillNo++, fromInfo);
+        undoStacks[fromInfo.key] = [];
+        switchTable(toInfo.key, true);
+        const t = computeTotalsFor(state);
+        return { ok: true, msg: `Moved ${fromInfo.label} bill to ${toInfo.label}. ${toInfo.label} is now pending with total ₹${t.grandTotal}.` };
+      }
+
+      function settleTable(raw) {
+        const info = normalizeTableInfo(raw);
+        const prevActive = activeTableKey;
+        const target = ensureTableObj(raw);
+        activeTableKey = info.key;
+        state = target;
+        const archived = archiveCurrentBill();
+        tables[info.key] = createFreshBillState(settings.nextBillNo++, info);
+        undoStacks[info.key] = [];
+        activeTableKey = tables[prevActive] ? prevActive : info.key;
+        state = tables[activeTableKey];
+        saveAll();
+        syncMetaInputs();
+        renderAll();
+        return { info, archived };
+      }
+
+      // =========================================================================
+      // 2. HELPERS & TTS (WITH MIC ECHO PROTECTION)
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str ?? "").replace(/[&<>"']/g, ch => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
+      }
+
+      function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+      function formatQty(n) { return String(round2(n)); }
+
+      function formatTime(iso) {
+        try { return new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }); }
+        catch { return ""; }
+      }
+
+      function formatDateTime(iso) {
+        try { return new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }); }
+        catch { return ""; }
+      }
+
+      function showToast(msg, type = "info") {
+        const container = document.getElementById("toastContainer");
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s";
+          setTimeout(() => el.remove(), 260);
+        }, 2500);
+      }
+
+      function setMobileView(view) {
+        document.body.classList.remove("mob-view-voice", "mob-view-tables", "mob-view-cart", "mob-view-chat", "mob-view-menu");
+        document.body.classList.add(`mob-view-${view}`);
+        document.querySelectorAll(".mob-tab").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.mobView === view);
+        });
+      }
+
+      // Critical: NEVER let microphone hear TTS speaking back!
+      function speak(text) {
+        if (!settings.ttsEnabled || !("speechSynthesis" in window) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const shouldResumeAfter = settings.continuous && !userStoppedMic;
+          if (isListening && recognition) {
+            try { recognition.abort(); } catch {}
+            isListening = false;
+          }
+          isSpeaking = true;
+          updateMicUI();
+
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = settings.lang === "hi-IN" ? "hi-IN" : "en-IN";
+          u.rate = 1.08;
+
+          const finishSpeak = () => {
+            isSpeaking = false;
+            updateMicUI();
+            if (shouldResumeAfter && !userStoppedMic) {
+              clearTimeout(restartTimer);
+              restartTimer = setTimeout(() => {
+                if (!userStoppedMic && !isSpeaking) startListening();
+              }, 450); // echo cooldown
+            }
+          };
+
+          u.onend = finishSpeak;
+          u.onerror = finishSpeak;
+          window.speechSynthesis.speak(u);
+          // Safety fallback if browser drops onend event
+          setTimeout(() => { if (isSpeaking) finishSpeak(); }, Math.min(8000, Math.max(2500, text.length * 90)));
+        } catch {
+          isSpeaking = false;
+          updateMicUI();
+        }
+      }
+
+      // =========================================================================
+      // 3. VOICE CHATBOT NLP ENGINE (ADD / UPDATE / REMOVE / DELETE / CART)
+      // =========================================================================
+      const NUMBER_WORDS = {
+        "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+        "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+        "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+        "ek": 1, "aik": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4,
+        "paanch": 5, "panch": 5, "chhe": 6, "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
+        "half": 0.5, "adha": 0.5, "aadha": 0.5, "quarter": 0.25, "pauna": 0.75,
+        "single": 1, "double": 2, "triple": 3
+      };
+
+      const UNIT_WORDS = new Set([
+        "qt", "qty", "quantity", "plate", "plates", "pc", "pcs", "piece", "pieces",
+        "glass", "glasses", "cup", "cups", "bowl", "bowls", "bottle", "bottles",
+        "full", "serving", "servings", "nos", "portion", "portions"
+      ]);
+
+      const REMOVE_WORDS = new Set([
+        "remove", "removed", "cancel", "cancelled", "delete", "deleted", "minus", "drop",
+        "hatao", "hatado", "hata", "nikalo", "nikaldo", "without", "less", "reduce", "kam"
+      ]);
+
+      const UPDATE_WORDS = new Set([
+        "update", "change", "set", "modify", "edit", "replace", "badlo", "karo"
+      ]);
+
+      const REPEAT_WORDS = new Set([
+        "add", "more", "again", "repeat", "same", "extra", "another", "plus"
+      ]);
+
+      const FILLER_WORDS = new Set([
+        "please", "plz", "pls", "kindly", "give", "me", "i", "want", "wanted", "would", "like",
+        "can", "could", "you", "have", "get", "also", "and", "aur", "with", "some", "the", "a",
+        "an", "to", "for", "of", "from", "into", "in", "on", "at", "by", "my", "this", "that",
+        "put", "keep", "make", "it", "ok", "okay", "yes", "yeah", "yep", "hi", "hello", "hey",
+        "namaste", "bhaiya", "bhai", "sir", "madam", "maam", "ji", "boss", "bro",
+        "chahiye", "chaiye", "lao", "laao", "banao", "bana", "dalo", "daalo", "then",
+        "next", "now", "order", "cart", "basket", "bill", "item", "items", "dish", "dishes",
+        "uh", "uhh", "um", "umm", "hmm", "er", "ah", "actually", "just", "need", "is", "are",
+        "here", "there", "ya", "or", "bhi", "only", "mein", "par", "pe", "show", "view", "open", "check",
+        "add", "more", "again", "repeat", "same", "extra", "another", "plus"
+      ]);
+
+      const RESERVED_CMD_WORDS = new Set([
+        ...REMOVE_WORDS, ...UPDATE_WORDS, ...REPEAT_WORDS,
+        "cart", "basket", "bill", "undo", "clear", "empty", "last", "all", "everything", "table", "discount"
+      ]);
+
+      function normalizeForMatch(str) {
+        return String(str || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function similarityScore(s1, s2) {
+        if (!s1 || !s2) return 0;
+        if (s1 === s2) return 1;
+        const longer = s1.length >= s2.length ? s1 : s2;
+        const shorter = s1.length >= s2.length ? s2 : s1;
+        if ((longer.length - shorter.length) / longer.length > 0.45) return 0;
+
+        const costs = new Array(shorter.length + 1);
+        for (let j = 0; j <= shorter.length; j++) costs[j] = j;
+
+        for (let i = 1; i <= longer.length; i++) {
+          let prevDiag = costs[0];
+          costs[0] = i;
+          for (let j = 1; j <= shorter.length; j++) {
+            const temp = costs[j];
+            const subCost = longer[i - 1] === shorter[j - 1] ? 0 : 1;
+            costs[j] = Math.min(costs[j] + 1, costs[j - 1] + 1, prevDiag + subCost);
+            prevDiag = temp;
+          }
+        }
+        return (longer.length - costs[shorter.length]) / longer.length;
+      }
+
+      function matchMenuPhrase(phrase) {
+        const clean = normalizeForMatch(phrase);
+        if (!clean || clean.length < 2) return null;
+        const cleanWords = clean.split(" ").filter(Boolean).length;
+        const cleanNoSpace = clean.replace(/\s+/g, "");
+
+        let bestItem = null;
+        let bestScore = 0;
+        let bestCandLen = 0;
+
+        for (const item of menuDatabase) {
+          const candidates = [item.name, ...(item.aliases || [])];
+          for (const rawCand of candidates) {
+            const cand = normalizeForMatch(rawCand);
+            if (!cand) continue;
+            if (clean === cand) return { item, score: 1.0 };
+
+            const candWords = cand.split(" ").filter(Boolean).length;
+            let score = 0;
+
+            if (cleanWords === candWords) {
+              // Same word count: standard fuzzy match handles typos like "doll makhni", "panir buter masala"
+              const minThreshold = cand.length <= 4 ? 0.80 : (candWords > 1 ? 0.72 : 0.74);
+              const s = similarityScore(clean, cand);
+              if (s >= minThreshold) score = s;
+            } else {
+              // Different word count: only match if speech merged/split spaces (e.g. "paneerbutter masala"),
+              // NEVER swallow a trailing word from the next dish (e.g. "butter naan dal")
+              const candNoSpace = cand.replace(/\s+/g, "");
+              const sNs = similarityScore(cleanNoSpace, candNoSpace);
+              if (sNs >= 0.88) score = sNs;
+            }
+
+            if (score > 0 && (score > bestScore || (score === bestScore && cand.length > bestCandLen))) {
+              bestScore = score;
+              bestItem = item;
+              bestCandLen = cand.length;
+            }
+          }
+        }
+        return bestItem ? { item: bestItem, score: bestScore } : null;
+      }
+
+      function getMaxCandidateWords() {
+        let maxW = 2;
+        for (const item of menuDatabase) {
+          for (const c of [item.name, ...(item.aliases || [])]) {
+            const n = normalizeForMatch(c).split(" ").filter(Boolean).length;
+            if (n > maxW) maxW = n;
+          }
+        }
+        return Math.min(maxW, 5);
+      }
+
+      function parseNumberToken(tok) {
+        if (/^\d+(?:\.\d+)?$/.test(tok)) return parseFloat(tok);
+        if (Object.prototype.hasOwnProperty.call(NUMBER_WORDS, tok)) return NUMBER_WORDS[tok];
+        return null;
+      }
+
+      function combineQty(existing, nextVal) {
+        if (existing === null) return nextVal;
+        if ((nextVal < 1 && existing >= 1) || (existing < 1 && nextVal >= 1)) return round2(existing * nextVal);
+        return nextVal;
+      }
+
+      function canSliceBeDish(slice) {
+        if (!slice || slice.length === 0 || slice.includes("|")) return false;
+        const first = slice[0];
+        const last = slice[slice.length - 1];
+        if (parseNumberToken(first) !== null || parseNumberToken(last) !== null) return false;
+        if (UNIT_WORDS.has(first) || UNIT_WORDS.has(last)) return false;
+        if (RESERVED_CMD_WORDS.has(first) || RESERVED_CMD_WORDS.has(last)) return false;
+        if (FILLER_WORDS.has(first) || FILLER_WORDS.has(last)) return false;
+        if (slice.every(t => FILLER_WORDS.has(t))) return false;
+        return true;
+      }
+
+      function isDishAhead(tokens, startIdx) {
+        const maxW = getMaxCandidateWords();
+        let idx = startIdx;
+        while (idx < tokens.length && (
+          tokens[idx] === "|" ||
+          UNIT_WORDS.has(tokens[idx]) ||
+          parseNumberToken(tokens[idx]) !== null ||
+          tokens[idx] === "from" ||
+          tokens[idx] === "to" ||
+          tokens[idx] === "in" ||
+          tokens[idx] === "the" ||
+          tokens[idx] === "my"
+        )) {
+          idx++;
+        }
+        if (idx >= tokens.length || REPEAT_WORDS.has(tokens[idx]) || REMOVE_WORDS.has(tokens[idx]) || UPDATE_WORDS.has(tokens[idx])) {
+          return false;
+        }
+        const maxLook = Math.min(maxW, tokens.length - idx);
+        for (let k = maxLook; k >= 1; k--) {
+          const slice = tokens.slice(idx, idx + k);
+          if (!canSliceBeDish(slice)) continue;
+          if (matchMenuPhrase(slice.join(" "))) return true;
+        }
+        return false;
+      }
+
+      function findDishInTokens(tokens, startIdx) {
+        const maxW = getMaxCandidateWords();
+        const remainingMax = Math.min(maxW, tokens.length - startIdx);
+        let best = null;
+        for (let k = remainingMax; k >= 1; k--) {
+          const slice = tokens.slice(startIdx, startIdx + k);
+          if (!canSliceBeDish(slice)) continue;
+          const m = matchMenuPhrase(slice.join(" "));
+          if (!m) continue;
+          if (m.score === 1.0) return { match: m, len: k };
+          if (!best || m.score > best.match.score) {
+            best = { match: m, len: k };
+          }
+        }
+        return best;
+      }
+
+      function getLastAddedMenuItem() {
+        if (state.lastAddedItemId !== null) {
+          const found = menuDatabase.find(m => m.id === state.lastAddedItemId) || state.items.find(i => i.id === state.lastAddedItemId);
+          if (found) return found;
+        }
+        if (state.items.length > 0) {
+          const last = state.items[state.items.length - 1];
+          return menuDatabase.find(m => m.id === last.id) || last;
+        }
+        return null;
+      }
+
+      function normalizeTablePhrases(text) {
+        let out = String(text || "").toLowerCase();
+        // Convert "table number one", "table no. two", "t 3", "t3" -> "table 1", "table 2", "table 3"
+        out = out.replace(/\btable\s*(?:number|num|no\.?)\s*([a-z0-9]+)\b/g, (_, tok) => {
+          const n = parseNumberToken(tok);
+          return `table ${n !== null ? n : tok}`;
+        });
+        out = out.replace(/\btable\s+([a-z]+)\b/g, (full, tok) => {
+          const n = parseNumberToken(tok);
+          return n !== null ? `table ${n}` : full;
+        });
+        out = out.replace(/\bt[\s-]*(\d+)\b/g, "table $1");
+        return out;
+      }
+
+      function processVoiceCommand(rawText, source = "voice", internalCall = false) {
+        const original = String(rawText || "").trim();
+        if (!original) return;
+
+        // Deduplicate rapid repeated triggers (protects against double-firing on mobile)
+        if (!internalCall) {
+          const normKey = normalizeForMatch(original);
+          const now = Date.now();
+          if (source === "voice" && normKey && normKey === lastProcessedText && (now - lastProcessedAt) < DUPLICATE_WINDOW_MS) {
+            return;
+          }
+          if (source === "voice") {
+            lastProcessedText = normKey;
+            lastProcessedAt = now;
+          }
+        }
+
+        // 1. Pre-normalize common en-IN mishearings, Hinglish phrases & table references
+        let working = normalizeTablePhrases(original)
+          .replace(/\b(re[\s-]*move|remuve|rimove|re move)\b/g, "remove")
+          .replace(/\b(di[\s-]*lite|dalete|delite|dilit)\b/g, "delete")
+          .replace(/\b(cansel|cancell)\b/g, "cancel")
+          .replace(/\b(apdate|up date)\b/g, "update")
+          .replace(/\b(kart|card\s+view)\b/g, "cart")
+          .replace(/\b(de|kar|daal|dal|laga|bhej|pack\s+kar|bana|rakh|add\s+kar)\s+do\b/g, " ")
+          .replace(/\b(hata|nikal|kam)\s+(?:do|karo|kar)\b/g, "remove")
+          .replace(/\b(from|to|in|into)\s+(?:the\s+|my\s+)?(?:cart|basket|bill|order|list)\b/g, " ")
+          .replace(/\bdo\s+you\b|\bdo\s+not\b|\bdon't\b/g, " ");
+
+        // --- MULTI-TABLE TOP-LEVEL COMMANDS (only on outer entry) ---
+        if (!internalCall) {
+          // A. Transfer / Move / Shift Table: "move table 1 to table 3" / "shift table 2 to 5"
+          const moveMatch = working.match(/\b(?:move|shift|transfer)\s+(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:to|into)\s+(?:table\s+)?([a-z0-9]+)\b/);
+          if (moveMatch) {
+            const fromRaw = moveMatch[1].replace(/^table\s+/, "");
+            const toNum = parseNumberToken(moveMatch[2]);
+            const toRaw = toNum !== null ? String(toNum) : moveMatch[2];
+            const res = transferTable(fromRaw, toRaw);
+            addBotConversation(original, source,
+              [{ type: res.ok ? "info" : "warn", label: res.ok ? `Moved → ${state.label}` : "Move failed" }],
+              res.msg,
+              res.ok ? "ok" : "warn"
+            );
+            return;
+          }
+
+          // B. Close / Settle / Free / Make Vacant Table: "close table 1", "free table 2", "vacant table 3"
+          const closeMatch = working.match(/\b(?:close|settle|free|vacate|clear|empty|reset|finish)\s+(table\s+[a-z0-9]+|takeaway|parcel)\b|\bmake\s+(table\s+[a-z0-9]+|takeaway|parcel)\s+(?:vacant|empty|free)\b/);
+          if (closeMatch) {
+            const rawTarget = (closeMatch[1] || closeMatch[2]).replace(/^table\s+/, "");
+            const { info, archived } = settleTable(rawTarget);
+            const msg = archived
+              ? `Closed ${info.label}. Saved Bill #${archived.billNo} (₹${archived.totals.grandTotal}). ${info.label} is now vacant.`
+              : `${info.label} is now vacant and ready.`;
+            addBotConversation(original, source,
+              [{ type: "del", label: archived ? `Freed ${info.label} (Saved ₹${archived.totals.grandTotal})` : `${info.label} → Vacant` }],
+              msg,
+              "ok"
+            );
+            return;
+          }
+
+          // C1. Vacant / Empty Tables Query: "how many tables are empty", "vacant tables", "khali table"
+          if (/\b(?:how\s+many|which|show|list|get|check|what)?\s*(?:tables?\s+(?:are\s+)?(?:empty|vacant|free|available|khali)|(?:empty|vacant|free|available|khali)\s+tables?)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+            const s = getTableCountsSummary();
+            const reply = s.vacant.length === 0
+              ? `No tables are vacant right now. ${s.pending.length} pending and ${s.final.length} final.`
+              : `${s.vacant.length} ${s.vacant.length === 1 ? "table is" : "tables are"} vacant: ${s.vacant.map(t => t.label).join(", ")}.`;
+            if (window.innerWidth <= 820) setMobileView("tables");
+            addBotConversation(original, source, [{ type: "del", label: `${s.vacant.length} Vacant` }], reply, "ok");
+            return;
+          }
+
+          // C2. Pending Bills / Pending Tables Query: "how many pending bills", "pending tables", "unpaid bills"
+          if (/\b(?:pending\s+(?:bills?|tables?|orders?)|(?:bills?|tables?)\s+(?:are\s+)?pending|running\s+(?:bills?|tables?)|unpaid\s+(?:bills?|tables?)|open\s+bills?|kitne\s+bill\s+pending)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+            const s = getTableCountsSummary();
+            const reply = s.pending.length === 0
+              ? "There are no pending bills right now."
+              : `${s.pending.length} pending ${s.pending.length === 1 ? "bill" : "bills"}: ${s.pending.map(t => `${t.label} (₹${t.grandTotal}, ${formatQty(t.itemCount)} items)`).join("; ")}. Pending total ₹${s.pendingTotal}.`;
+            if (window.innerWidth <= 820) setMobileView("tables");
+            addBotConversation(original, source, s.pending.map(t => ({ type: "warn", label: `${t.label}: ₹${t.grandTotal}` })).concat(s.pending.length ? [] : [{ type: "info", label: "0 Pending" }]), reply, "ok");
+            return;
+          }
+
+          // C3. Final / Completed / Locked Bills Query
+          if (/\b(?:final\s+(?:bills?|tables?)|locked\s+(?:bills?|tables?)|completed\s+(?:bills?|tables?)|generated\s+bills?|billed\s+tables?)\b/.test(working) && !/\btable\s+[a-z0-9]+\b/.test(working)) {
+            const s = getTableCountsSummary();
+            const reply = s.final.length === 0
+              ? "No final bills are currently locked on any table."
+              : `${s.final.length} final locked ${s.final.length === 1 ? "bill" : "bills"}: ${s.final.map(t => `${t.label} (#${t.billNo}, ₹${t.grandTotal})`).join("; ")}. Total ₹${s.finalTotal}.`;
+            if (window.innerWidth <= 820) setMobileView("tables");
+            addBotConversation(original, source, s.final.map(t => ({ type: "add", label: `${t.label} 🔒 ₹${t.grandTotal}` })).concat(s.final.length ? [] : [{ type: "info", label: "0 Final" }]), reply, "ok");
+            return;
+          }
+
+          // C4. Specific Table Status Query: "table 1 status", "is table 2 empty", "status of table 3"
+          // Exclude "table 1 final bill" so it generates & locks the final bill instead of querying status!
+          const isBillGenPhrase = /\b(?:final\s+bill|generate\s+(?:the\s+)?(?:final\s+)?bill|print\s+(?:the\s+)?(?:final\s+)?(?:bill|receipt)|make\s+(?:the\s+)?bill)\b/.test(working);
+          const statusQuery = !isBillGenPhrase && working.match(/\b(?:status\s+of\s+|is\s+|details?\s+(?:of|for)\s+)?(table\s+[a-z0-9]+|takeaway)\s+(?:status|state|details?|info|empty|vacant|free|pending|final|locked)\b|\b(?:status|details?|info)\s+(?:of|for)\s+(table\s+[a-z0-9]+|takeaway)\b/);
+          if (statusQuery) {
+            const rawT = (statusQuery[1] || statusQuery[2]).replace(/^table\s+/, "");
+            const b = ensureTableObj(rawT);
+            const st = getTableStatus(b);
+            const t = computeTotalsFor(b);
+            let reply;
+            if (st === "vacant") reply = `${b.label} is vacant (empty). No bill generated.`;
+            else if (st === "pending") reply = `${b.label} is pending: ${formatQty(t.itemCount)} items, total ₹${t.grandTotal}. Final bill not generated yet.`;
+            else reply = `${b.label} final bill #${b.billNo} is generated and locked at ₹${t.grandTotal}. No changes allowed.`;
+            addBotConversation(original, source, [{ type: st === "vacant" ? "del" : st === "pending" ? "warn" : "add", label: `${b.label}: ${st.toUpperCase()}` }], reply, "ok");
+            return;
+          }
+
+          // C5. Show All / Table Summary / Table Info / Table Details
+          if (/^\s*(?:show\s+|view\s+|list\s+|open\s+|all\s+|running\s+|active\s+)*tables\s*[.!?]*$|^\s*table\s+(?:summary|info|details?|status|overview)\s*[.!?]*$/.test(working.trim())) {
+            const s = getTableCountsSummary();
+            const parts = [];
+            parts.push(`${s.vacant.length} vacant (${s.vacant.map(t => t.label).join(", ") || "none"})`);
+            parts.push(`${s.pending.length} pending${s.pending.length ? ` (${s.pending.map(t => `${t.label} ₹${t.grandTotal}`).join(", ")})` : ""}`);
+            parts.push(`${s.final.length} final${s.final.length ? ` (${s.final.map(t => `${t.label} ₹${t.grandTotal}`).join(", ")})` : ""}`);
+            const reply = `Floor status: ${parts.join(" | ")}.`;
+            if (window.innerWidth <= 820) setMobileView("tables");
+            addBotConversation(original, source, [
+              { type: "del", label: `${s.vacant.length} Vacant` },
+              { type: "warn", label: `${s.pending.length} Pending` },
+              { type: "add", label: `${s.final.length} Final` }
+            ], reply, "ok");
+            return;
+          }
+
+          // D. Detect MULTIPLE table mentions in one breath: "table 1 dal fry table 2 butter naan"
+          const tableMarkers = [...working.matchAll(/\btable\s+([a-z0-9]+)\b/g)];
+          if (tableMarkers.length >= 2) {
+            const combinedReplies = [];
+            const combinedActions = [];
+            for (let idx = 0; idx < tableMarkers.length; idx++) {
+              const start = tableMarkers[idx].index;
+              const end = idx + 1 < tableMarkers.length ? tableMarkers[idx + 1].index : working.length;
+              const chunk = working.slice(start, end).trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+              if (chunk) {
+                const res = processVoiceCommand(chunk, source, true);
+                if (res) {
+                  combinedReplies.push(`[${res.label}] ${res.replyText}`);
+                  combinedActions.push(...res.actions.map(a => ({ type: a.type, label: `${res.label}: ${a.label}` })));
+                }
+              }
+            }
+            if (combinedReplies.length > 0) {
+              addBotConversation(original, source, combinedActions, combinedReplies.join(" "), "ok");
+            }
+            return;
+          }
+        }
+
+        const actionsTaken = [];
+        const botLines = [];
+        let shouldPrintAfter = false;
+        let shouldOpenCartMobile = false;
+        let shouldStopMic = false;
+        let switchedTableThisTurn = false;
+        let snapshotTaken = false;
+        const ensureSnapshot = () => {
+          if (!snapshotTaken) { pushUndoSnapshot(); snapshotTaken = true; }
+        };
+
+        // 2. Direct / Global Intents
+        // Pure greetings
+        if (!internalCall && /^(hi|hello|hey|namaste|good\s+(morning|afternoon|evening)|hola)[.!,\s]*$/.test(working.trim())) {
+          addBotConversation(original, source,
+            [{ type: "info", label: `${state.label} Ready` }],
+            `Namaste! Active bill is ${state.label}. Say a table number like Table 1 Dal Fry, or add, update, remove, delete, cart, or all tables.`,
+            "ok"
+          );
+          return;
+        }
+
+        // Table switch FIRST so all items/actions in this command apply to that exact table!
+        const tableMatch = working.match(/\b(?:switch\s+to\s+|open\s+|go\s+to\s+|for\s+|on\s+|at\s+)?table\s+([a-z0-9]+)\b/);
+        if (tableMatch) {
+          const targetId = tableMatch[1];
+          const prevKey = activeTableKey;
+          switchTable(targetId, true);
+          switchedTableThisTurn = true;
+          if (prevKey !== activeTableKey) {
+            actionsTaken.push({ type: "info", label: `Switched → ${state.label}` });
+          } else {
+            actionsTaken.push({ type: "info", label: state.label });
+          }
+          working = working.replace(tableMatch[0], " , ");
+        } else if (!internalCall && /\b(take\s*away|parcel|takeout)\b/.test(working)) {
+          // Standalone "takeaway, 1 chicken biryani" routes to Takeaway bill slot
+          const prevKey = activeTableKey;
+          switchTable("takeaway", true);
+          switchedTableThisTurn = true;
+          if (prevKey !== activeTableKey) actionsTaken.push({ type: "info", label: "Switched → Takeaway" });
+          else actionsTaken.push({ type: "info", label: "Takeaway" });
+          working = working.replace(/\b(take\s*away|parcel|takeout)\b/g, " , ");
+        } else if (/\b(dine\s*-?\s*in)\b/.test(working)) {
+          working = working.replace(/\b(dine\s*-?\s*in)\b/g, " , ");
+          if (activeTableKey === "takeaway") {
+            switchTable("1", true);
+            switchedTableThisTurn = true;
+            actionsTaken.push({ type: "info", label: "Switched → Table 1" });
+          }
+        }
+
+        // Stop mic
+        if (/\b(stop\s+listening|mic\s+off|pause\s+mic|turn\s+off\s+mic|stop\s+mic)\b/.test(working)) {
+          shouldStopMic = true;
+          working = working.replace(/\b(stop\s+listening|mic\s+off|pause\s+mic|turn\s+off\s+mic|stop\s+mic)\b/g, " , ");
+          actionsTaken.push({ type: "info", label: "Mic Stopped" });
+        }
+
+        // STRICT FINAL-BILL LOCK: Allow only read/cart/print/new-customer/stop-mic on finalized tables!
+        const hasNewBillIntent = /\b(new\s+customer|next\s+customer|new\s+bill|new\s+order|reset\s+bill|start\s+over|naya\s+bill|naya\s+customer|free\s+table)\b/.test(working);
+        const billRegexPre = /\b(generate\s+(?:the\s+)?(?:final\s+)?bill|print\s+(?:the\s+)?(?:final\s+)?(?:bill|receipt|invoice)|reprint\s+(?:the\s+)?bill|make\s+(?:the\s+)?bill|final\s+bill|bill\s+please|bill\s+banao|checkout|complete\s+order|finish\s+bill)\b/;
+        const askedCartPre = /\b(show\s+(?:my\s+|the\s+)?cart|view\s+cart|open\s+cart|my\s+cart|check\s+cart|read\s+(?:the\s+)?(?:cart|bill|order)|what(?:'s|\s+is)\s+in\s+(?:my\s+|the\s+)?cart|^\s*(?:cart|basket)\s*$|what\s+is\s+(?:the\s+)?total|how\s+much|kitna\s+hua|^\s*total\s*$)\b/;
+        const isPureBillPrint = billRegexPre.test(working) || (switchedTableThisTurn && /^[\s,]*bill[\s,.!]*$/.test(working));
+        const isPureReadCart = askedCartPre.test(working);
+        const isPureSwitch = switchedTableThisTurn && working.replace(/[,;\s.!?]+/g, "") === "";
+
+        if (isBillLocked() && !hasNewBillIntent && !isPureSwitch && !isPureReadCart && !isPureBillPrint && !shouldStopMic) {
+          const tLock = computeTotals();
+          const lockReply = `${state.label}'s final bill (#${state.billNo}, ₹${tLock.grandTotal}) is already generated and locked. No changes allowed. Say "Close ${state.label}" to free it.`;
+          if (internalCall) {
+            return { label: state.label, actions: [{ type: "warn", label: "Locked (Final Bill)" }], replyText: lockReply, tone: "warn" };
+          }
+          addBotConversation(original, source, [{ type: "warn", label: `🔒 ${state.label} Locked` }], lockReply, "warn");
+          return;
+        }
+
+        // Clear / empty / delete entire cart (for active table only!)
+        if (/\b(clear\s+(?:the\s+|my\s+)?(?:cart|basket|order)|empty\s+(?:the\s+|my\s+)?(?:cart|basket|bill)|delete\s+(?:all|everything|cart)|remove\s+(?:all|everything|all\s+items))\b/.test(working)) {
+          if (state.items.length > 0) {
+            ensureSnapshot();
+            state.items = [];
+            state.lastAddedItemId = null;
+            actionsTaken.push({ type: "del", label: `Cleared ${state.label}` });
+            botLines.push(`Cleared all items from ${state.label}.`);
+          } else {
+            actionsTaken.push({ type: "info", label: `${state.label} already empty` });
+            botLines.push(`${state.label} is already empty.`);
+          }
+          working = working.replace(/\b(clear\s+(?:the\s+|my\s+)?(?:cart|basket|order)|empty\s+(?:the\s+|my\s+)?(?:cart|basket|bill)|delete\s+(?:all|everything|cart)|remove\s+(?:all|everything|all\s+items))\b/g, " , ");
+        }
+
+        // New customer (resets ONLY active table!)
+        if (/\b(new\s+customer|next\s+customer|new\s+bill|new\s+order|reset\s+bill|start\s+over|naya\s+bill|naya\s+customer)\b/.test(working)) {
+          const archived = startNewBill(true);
+          actionsTaken.push({ type: "info", label: archived ? `Saved #${archived.billNo} • New #${state.billNo}` : `New Bill #${state.billNo}` });
+          botLines.push(archived ? `Saved ${state.label} Bill #${archived.billNo}. Ready for the next customer.` : `Started fresh bill on ${state.label}.`);
+          working = working.replace(/\b(new\s+customer|next\s+customer|new\s+bill|new\s+order|reset\s+bill|start\s+over|naya\s+bill|naya\s+customer)\b/g, " , ");
+        }
+
+        // Undo
+        if (/\b(undo|revert|galti|take\s+back\s+last|mistake)\b/.test(working)) {
+          const res = performUndo();
+          actionsTaken.push({ type: res.ok ? "info" : "warn", label: res.msg });
+          botLines.push(res.msg);
+          working = working.replace(/\b(undo|revert|galti|take\s+back\s+last|mistake)\b/g, " , ");
+        }
+
+        // Generate / print FINAL bill (also matches "table 1 bill" after table was stripped!)
+        const billRegex = /\b(generate\s+(?:the\s+)?(?:final\s+)?bill|print\s+(?:the\s+)?(?:final\s+)?(?:bill|receipt|invoice)|reprint\s+(?:the\s+)?bill|make\s+(?:the\s+)?bill|final\s+bill|bill\s+please|bill\s+banao|checkout|complete\s+order|finish\s+bill)\b/;
+        if (billRegex.test(working) || (switchedTableThisTurn && /^[\s,]*bill[\s,.!]*$/.test(working))) {
+          shouldPrintAfter = true;
+          shouldOpenCartMobile = true;
+          working = working.replace(new RegExp(billRegex, "g"), " , ").replace(/\bbill\b/g, " , ");
+        }
+
+        // Check cart / show cart / total
+        const askedCart = /\b(show\s+(?:my\s+|the\s+)?cart|view\s+cart|open\s+cart|my\s+cart|check\s+cart|read\s+(?:the\s+)?(?:cart|bill|order)|what(?:'s|\s+is)\s+in\s+(?:my\s+|the\s+)?cart|^\s*(?:cart|basket)\s*$|what\s+is\s+(?:the\s+)?total|how\s+much|kitna\s+hua|^\s*total\s*$)\b/;
+        let readCartAfter = false;
+        if (askedCart.test(working)) {
+          readCartAfter = true;
+          shouldOpenCartMobile = true;
+          working = working.replace(new RegExp(askedCart, "g"), " , ");
+        }
+
+        // Order type inside table command (e.g. "table 1 parcel") — ignore if already handled above
+
+        // Customer name
+        const custTrigger = working.match(/\b(customer\s+name|guest\s+name|name\s+is|customer|guest)\s+(.+)/);
+        if (custTrigger) {
+          const stopWords = new Set(["and", "aur", "table", "add", "update", "remove", "delete", "cart", "discount", "generate", "print", "for", "order", "bill", "upi", "cash", "card", "takeaway", "parcel", "dine", "gst", "no", "with", "undo", "new", "next", "is", "please"]);
+          const afterTokens = custTrigger[2].split(/\s+/).filter(Boolean);
+          const nameParts = [];
+          for (let ci = 0; ci < afterTokens.length && nameParts.length < 2; ci++) {
+            const rawTok = afterTokens[ci];
+            const cleanTok = rawTok.replace(/[^a-z]/g, "");
+            if (!cleanTok || rawTok.includes(",") || stopWords.has(cleanTok) || parseNumberToken(cleanTok) !== null || UNIT_WORDS.has(cleanTok)) break;
+            if (isDishAhead(afterTokens.map(t => t.replace(/[^a-z0-9]/g, "")), ci)) break;
+            nameParts.push(cleanTok);
+          }
+          if (nameParts.length > 0) {
+            const name = nameParts.map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+            state.customerName = name;
+            actionsTaken.push({ type: "info", label: `Guest: ${name}` });
+            botLines.push(`Guest name saved as ${name}.`);
+            working = working.replace(new RegExp(`\\b${custTrigger[1].replace(/\s+/g, "\\s+")}\\s+${nameParts.join("\\s+")}\\b`), " , ");
+          }
+        }
+
+        // GST toggle
+        if (/\b(no\s+gst|gst\s+off|without\s+gst|remove\s+gst)\b/.test(working)) {
+          state.gstEnabled = false;
+          actionsTaken.push({ type: "info", label: "GST Off" });
+          botLines.push("GST turned off.");
+          working = working.replace(/\b(no\s+gst|gst\s+off|without\s+gst|remove\s+gst)\b/g, " , ");
+        } else if (/\b(gst\s+on|with\s+gst|add\s+gst|apply\s+gst)\b/.test(working)) {
+          state.gstEnabled = true;
+          actionsTaken.push({ type: "info", label: "GST 5% On" });
+          botLines.push("GST turned on.");
+          working = working.replace(/\b(gst\s+on|with\s+gst|add\s+gst|apply\s+gst)\b/g, " , ");
+        }
+
+        // Discount
+        const discPct = working.match(/\bdiscount\s*(?:of)?\s*(\d+(?:\.\d+)?)\s*(?:%|percent|per\s*cent)\b|\b(\d+(?:\.\d+)?)\s*(?:%|percent|per\s*cent)\s*(?:discount|off)\b/);
+        const discFlat = !discPct && working.match(/\bdiscount\s*(?:of)?\s*(?:rs\.?|rupees?|₹)?\s*(\d+(?:\.\d+)?)\b|\b(?:rs\.?|rupees?|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs\.?|rupees?|₹)?\s*off\b/);
+        if (discPct) {
+          state.discountType = "percent";
+          state.discountValue = Math.min(100, Math.max(0, parseFloat(discPct[1] || discPct[2])));
+          actionsTaken.push({ type: "info", label: `Discount: ${state.discountValue}%` });
+          botLines.push(`Applied ${state.discountValue}% discount.`);
+          working = working.replace(discPct[0], " , ");
+        } else if (discFlat) {
+          state.discountType = "flat";
+          state.discountValue = Math.max(0, parseFloat(discFlat[1] || discFlat[2]));
+          actionsTaken.push({ type: "info", label: `Discount: ₹${state.discountValue}` });
+          botLines.push(`Applied rupees ${state.discountValue} discount.`);
+          working = working.replace(discFlat[0], " , ");
+        }
+
+        // Payment mode
+        if (/\b(upi|gpay|google\s*pay|phone\s*pe|phonepe|paytm|online\s+pay(?:ment)?)\b/.test(working)) {
+          state.paymentMode = "UPI";
+          actionsTaken.push({ type: "info", label: "Payment: UPI" });
+          botLines.push("Payment mode set to UPI.");
+          working = working.replace(/\b(upi|gpay|google\s*pay|phone\s*pe|phonepe|paytm|online\s+pay(?:ment)?|paid\s+by|pay\s+by|via)\b/g, " , ");
+        } else if (/\b(card\s+payment|by\s+card|credit\s+card|debit\s+card|^\s*card\s*$)\b/.test(working)) {
+          state.paymentMode = "Card";
+          actionsTaken.push({ type: "info", label: "Payment: Card" });
+          botLines.push("Payment mode set to Card.");
+          working = working.replace(/\b(card\s+payment|by\s+card|credit\s+card|debit\s+card|card)\b/g, " , ");
+        } else if (/\b(cash\s+payment|by\s+cash|in\s+cash|^\s*cash\s*$)\b/.test(working)) {
+          state.paymentMode = "Cash";
+          actionsTaken.push({ type: "info", label: "Payment: Cash" });
+          botLines.push("Payment mode set to Cash.");
+          working = working.replace(/\b(cash\s+payment|by\s+cash|in\s+cash|cash)\b/g, " , ");
+        }
+
+        // 3. Tokenize remaining text for ADD / UPDATE / REMOVE / DELETE
+        working = working
+          .replace(/(\d+(?:\.\d+)?)([a-z]+)/g, "$1 $2")
+          .replace(/([a-z]+)(\d+(?:\.\d+)?)/g, "$1 $2")
+          .replace(/[,;|\n]+/g, " | ")
+          .replace(/[.!?:/()"\[\]{}]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        const tokens = working ? working.split(" ").filter(Boolean) : [];
+        const added = new Map();
+        const removed = new Map();
+        const updated = new Map();
+        const notFoundInCart = [];
+        const unmatched = [];
+
+        let pendingQty = null;
+        let currentMode = "add"; // 'add' | 'remove' | 'update'
+
+        let i = 0;
+        while (i < tokens.length) {
+          const tok = tokens[i];
+
+          if (tok === "|") {
+            currentMode = "add";
+            pendingQty = null;
+            i++;
+            continue;
+          }
+
+          // "remove last" / "delete last" / standalone "remove" or "delete"
+          if (REMOVE_WORDS.has(tok) || (tok === "no" && isDishAhead(tokens, i + 1))) {
+            const nextTok = tokens[i + 1];
+            const nextNext = tokens[i + 2];
+            // "remove last" / "delete last item" / "remove it"
+            if (nextTok === "last" || nextTok === "it" || nextTok === "that" || nextTok === "previous") {
+              const target = getLastAddedMenuItem();
+              if (target) {
+                ensureSnapshot();
+                const remQty = removeFromBillInternal(target, pendingQty);
+                if (remQty > 0) {
+                  removed.set(target.id, { item: target, qty: round2((removed.get(target.id)?.qty || 0) + remQty) });
+                } else {
+                  notFoundInCart.push(target.name);
+                }
+              } else {
+                botLines.push("Your cart is empty.");
+              }
+              pendingQty = null;
+              currentMode = "add";
+              i += (nextNext === "item" || nextNext === "dish") ? 3 : 2;
+              continue;
+            }
+
+            // Dish comes ahead? Switch to remove mode for that dish!
+            if (isDishAhead(tokens, i + 1)) {
+              currentMode = "remove";
+              i++;
+              continue;
+            }
+
+            // Standalone "remove" / "delete" / "minus 1" with no dish -> act on last added item!
+            const target = getLastAddedMenuItem();
+            let remQtyArg = pendingQty;
+            let step = 1;
+            if (nextTok && parseNumberToken(nextTok) !== null && !isDishAhead(tokens, i + 2)) {
+              remQtyArg = parseNumberToken(nextTok);
+              step = 2;
+            }
+            if (target) {
+              ensureSnapshot();
+              const remQty = removeFromBillInternal(target, remQtyArg !== null ? remQtyArg : 1);
+              if (remQty > 0) {
+                removed.set(target.id, { item: target, qty: round2((removed.get(target.id)?.qty || 0) + remQty) });
+              } else {
+                notFoundInCart.push(target.name);
+              }
+            } else {
+              botLines.push("Your cart is empty, nothing to remove.");
+            }
+            pendingQty = null;
+            currentMode = "add";
+            i += step;
+            continue;
+          }
+
+          // "update" / "change" / "set"
+          if (UPDATE_WORDS.has(tok)) {
+            if (isDishAhead(tokens, i + 1)) {
+              currentMode = "update";
+              i++;
+              continue;
+            }
+            // "update to 3" / "change to 2" -> update last added item!
+            let j = i + 1;
+            if (tokens[j] === "to" || tokens[j] === "by" || tokens[j] === "it" || tokens[j] === "last") j++;
+            if (tokens[j] === "to") j++;
+            const num = tokens[j] ? parseNumberToken(tokens[j]) : null;
+            if (num !== null) {
+              const target = getLastAddedMenuItem();
+              if (target) {
+                ensureSnapshot();
+                if (num <= 0) {
+                  const rq = removeFromBillInternal(target, null);
+                  if (rq > 0) removed.set(target.id, { item: target, qty: rq });
+                } else {
+                  setBillQtyInternal(target, num);
+                  updated.set(target.id, { item: target, qty: num });
+                }
+                i = j + 1;
+                pendingQty = null;
+                currentMode = "add";
+                continue;
+              }
+            }
+            botLines.push("Tell me the dish and quantity to update. For example: update Dal Fry to 2.");
+            actionsTaken.push({ type: "warn", label: "Specify dish & quantity to update" });
+            i++;
+            continue;
+          }
+
+          // Try menu dish match
+          const dishFound = findDishInTokens(tokens, i);
+          if (dishFound) {
+            const item = dishFound.match.item;
+            let qty = pendingQty;
+            let advance = dishFound.len;
+            let effectiveMode = currentMode;
+
+            // LOOK AHEAD after dish: handle "dal fry remove", "butter naan delete", "dal fry update 3", "dal fry 2 qt"
+            let afterIdx = i + advance;
+            while (afterIdx < tokens.length && (tokens[afterIdx] === "to" || tokens[afterIdx] === "as" || tokens[afterIdx] === "please")) {
+              afterIdx++;
+            }
+
+            if (effectiveMode === "add" && afterIdx < tokens.length && REMOVE_WORDS.has(tokens[afterIdx])) {
+              effectiveMode = "remove";
+              advance = (afterIdx - i) + 1;
+              // "dal fry remove 1"
+              const postNum = tokens[afterIdx + 1] ? parseNumberToken(tokens[afterIdx + 1]) : null;
+              if (postNum !== null && !isDishAhead(tokens, afterIdx + 2)) {
+                qty = postNum;
+                advance++;
+                if (UNIT_WORDS.has(tokens[afterIdx + 2])) advance++;
+              }
+            } else if (effectiveMode === "add" && afterIdx < tokens.length && UPDATE_WORDS.has(tokens[afterIdx])) {
+              effectiveMode = "update";
+              advance = (afterIdx - i) + 1;
+              let uIdx = afterIdx + 1;
+              if (tokens[uIdx] === "to") { uIdx++; advance++; }
+              const postNum = tokens[uIdx] ? parseNumberToken(tokens[uIdx]) : null;
+              if (postNum !== null) {
+                qty = postNum;
+                advance = (uIdx - i) + 1;
+                if (UNIT_WORDS.has(tokens[uIdx + 1])) advance++;
+              }
+            } else if (qty === null && afterIdx < tokens.length) {
+              // Standard trailing qty: "dal fry 2", "dal fry 2 qt", "update dal fry to 3"
+              const trailNum = parseNumberToken(tokens[afterIdx]);
+              if (trailNum !== null) {
+                const afterNumIdx = afterIdx + 1;
+                const afterNum = tokens[afterNumIdx];
+                if (
+                  effectiveMode === "update" ||
+                  afterNumIdx >= tokens.length ||
+                  afterNum === "|" ||
+                  UNIT_WORDS.has(afterNum) ||
+                  afterNum === "and" || afterNum === "aur" || afterNum === "plus" ||
+                  REPEAT_WORDS.has(afterNum) || REMOVE_WORDS.has(afterNum)
+                ) {
+                  qty = trailNum;
+                  advance = (afterIdx - i) + 1;
+                  if (UNIT_WORDS.has(afterNum)) advance++;
+                }
+              }
+            }
+
+            if (effectiveMode === "remove") {
+              ensureSnapshot();
+              const remQty = removeFromBillInternal(item, qty);
+              if (remQty > 0) {
+                removed.set(item.id, { item, qty: round2((removed.get(item.id)?.qty || 0) + remQty) });
+              } else {
+                notFoundInCart.push(item.name);
+              }
+            } else if (effectiveMode === "update") {
+              if (qty === null) {
+                botLines.push(`What quantity should I set for ${item.name}?`);
+                actionsTaken.push({ type: "warn", label: `Need qty for ${item.name}` });
+              } else if (qty <= 0) {
+                ensureSnapshot();
+                const remQty = removeFromBillInternal(item, null);
+                if (remQty > 0) removed.set(item.id, { item, qty: remQty });
+                else notFoundInCart.push(item.name);
+              } else {
+                ensureSnapshot();
+                setBillQtyInternal(item, qty);
+                state.lastAddedItemId = item.id;
+                updated.set(item.id, { item, qty });
+              }
+            } else {
+              const finalQty = qty === null ? 1 : qty;
+              if (finalQty <= 0) {
+                unmatched.push(`0 ${item.name}`);
+              } else {
+                ensureSnapshot();
+                addToBillInternal(item, finalQty);
+                state.lastAddedItemId = item.id;
+                added.set(item.id, { item, qty: round2((added.get(item.id)?.qty || 0) + finalQty) });
+              }
+            }
+
+            pendingQty = null;
+            currentMode = "add";
+            i += advance;
+            continue;
+          }
+
+          // Number token
+          const numVal = parseNumberToken(tok);
+          if (numVal !== null) {
+            const nextTok = tokens[i + 1];
+            if (nextTok && (nextTok === "aur" || REPEAT_WORDS.has(nextTok)) && !isDishAhead(tokens, i + 2)) {
+              const target = getLastAddedMenuItem();
+              if (target && numVal > 0) {
+                ensureSnapshot();
+                addToBillInternal(target, numVal);
+                added.set(target.id, { item: target, qty: round2((added.get(target.id)?.qty || 0) + numVal) });
+                pendingQty = null;
+                i += 2;
+                continue;
+              }
+            }
+            pendingQty = combineQty(pendingQty, numVal);
+            i++;
+            continue;
+          }
+
+          // Repeat / "add"
+          if (REPEAT_WORDS.has(tok) || (tok === "aur" && !isDishAhead(tokens, i + 1))) {
+            if (isDishAhead(tokens, i + 1)) {
+              currentMode = "add";
+              i++;
+              continue;
+            }
+            let repQty = pendingQty !== null ? pendingQty : 1;
+            let step = 1;
+            const nextNum = tokens[i + 1] ? parseNumberToken(tokens[i + 1]) : null;
+            if (nextNum !== null && !isDishAhead(tokens, i + 2)) {
+              repQty = nextNum;
+              step = 2;
+              if (tokens[i + 2] && REPEAT_WORDS.has(tokens[i + 2])) step = 3;
+            }
+            const target = getLastAddedMenuItem();
+            if (target && repQty > 0) {
+              ensureSnapshot();
+              addToBillInternal(target, repQty);
+              added.set(target.id, { item: target, qty: round2((added.get(target.id)?.qty || 0) + repQty) });
+            } else if (!target) {
+              botLines.push("What dish would you like to add? For example, say Dal Fry.");
+            }
+            pendingQty = null;
+            currentMode = "add";
+            i += step;
+            continue;
+          }
+
+          if (UNIT_WORDS.has(tok) || FILLER_WORDS.has(tok)) {
+            i++;
+            continue;
+          }
+
+          unmatched.push(tok);
+          i++;
+        }
+
+        // 4. Build Chatbot Reply & Action Tags
+        for (const { item, qty } of added.values()) {
+          actionsTaken.push({ type: "add", label: `+${formatQty(qty)} ${item.name}` });
+        }
+        for (const { item, qty } of updated.values()) {
+          actionsTaken.push({ type: "upd", label: `Set ${item.name} = ${formatQty(qty)}` });
+        }
+        for (const { item, qty } of removed.values()) {
+          actionsTaken.push({ type: "del", label: `−${formatQty(qty)} ${item.name}` });
+        }
+        for (const nm of notFoundInCart) {
+          actionsTaken.push({ type: "warn", label: `${nm} not in cart` });
+        }
+        if (unmatched.length > 0) {
+          actionsTaken.push({ type: "warn", label: `Unknown: "${unmatched.join(" ")}"` });
+        }
+
+        const totals = computeTotals();
+        if (added.size > 0) {
+          botLines.push("Added " + [...added.values()].map(x => `${formatQty(x.qty)} ${x.item.name}`).join(", ") + ".");
+        }
+        if (updated.size > 0) {
+          botLines.push("Updated " + [...updated.values()].map(x => `${x.item.name} to ${formatQty(x.qty)}`).join(", ") + ".");
+        }
+        if (removed.size > 0) {
+          botLines.push("Removed " + [...removed.values()].map(x => `${formatQty(x.qty)} ${x.item.name}`).join(", ") + ".");
+        }
+        if (notFoundInCart.length > 0) {
+          botLines.push(`${notFoundInCart.join(", ")} is not in your cart.`);
+        }
+
+        if (readCartAfter) {
+          if (state.items.length === 0) {
+            actionsTaken.push({ type: "info", label: "Cart is empty" });
+            botLines.push("Your cart is empty right now.");
+          } else {
+            const listStr = state.items.map(i => `${formatQty(i.qty)} ${i.name}`).join(", ");
+            actionsTaken.push({ type: "info", label: `Cart: ₹${totals.grandTotal}` });
+            botLines.push(`In your cart: ${listStr}. Grand total is rupees ${totals.grandTotal}.`);
+          }
+        } else if (added.size > 0 || updated.size > 0 || removed.size > 0) {
+          botLines.push(`Total is ₹${totals.grandTotal}.`);
+        }
+
+        if (shouldPrintAfter) {
+          if (state.items.length === 0) {
+            actionsTaken.push({ type: "warn", label: `${state.label} is vacant` });
+            botLines.push(`${state.label} is vacant. Cannot generate a bill for an empty table.`);
+          } else if (isBillLocked()) {
+            actionsTaken.push({ type: "add", label: `🔒 Final Bill #${state.billNo}` });
+            botLines.push(`${state.label} final bill #${state.billNo} is already locked at ₹${totals.grandTotal}. Ready to reprint.`);
+          } else {
+            actionsTaken.push({ type: "add", label: `🔒 Final Bill #${state.billNo} Locked` });
+            botLines.push(`Final bill #${state.billNo} generated for ${state.label} — ₹${totals.grandTotal}. Bill is now locked; no changes allowed.`);
+          }
+        }
+
+        if (switchedTableThisTurn && botLines.length === 0 && unmatched.length === 0) {
+          const stNow = getTableStatus(state);
+          if (stNow === "vacant") {
+            botLines.push(`Switched to ${state.label}. Table is vacant (empty).`);
+          } else if (stNow === "final") {
+            botLines.push(`Switched to ${state.label}. Final bill #${state.billNo} is locked at ₹${totals.grandTotal}.`);
+          } else {
+            botLines.push(`Switched to ${state.label} (pending). ${formatQty(totals.itemCount)} items, total ₹${totals.grandTotal}.`);
+          }
+        } else if (switchedTableThisTurn && !internalCall && (added.size > 0 || updated.size > 0 || removed.size > 0)) {
+          botLines.unshift(`${state.label}:`);
+        }
+
+        if (botLines.length === 0 && unmatched.length > 0) {
+          botLines.push(`Sorry, I didn't find "${unmatched.join(" ")}" on the menu.`);
+        } else if (botLines.length === 0 && actionsTaken.length === 0) {
+          botLines.push("I didn't catch that. Try saying Table 1 Dal Fry, remove Dal Fry, update Dal Fry to 2, cart, or all tables.");
+          actionsTaken.push({ type: "warn", label: "Try again" });
+        }
+
+        const replyText = botLines.join(" ");
+        const hasOk = actionsTaken.some(a => a.type === "add" || a.type === "del" || a.type === "upd" || a.type === "info");
+        const hasWarn = notFoundInCart.length > 0 || unmatched.length > 0;
+        const tone = !hasOk ? "error" : (hasWarn ? "warn" : "ok");
+
+        if (internalCall) {
+          saveAll();
+          return { label: state.label, actions: actionsTaken, replyText, tone };
+        }
+
+        addBotConversation(original, source, actionsTaken, replyText, tone);
+
+        if (shouldOpenCartMobile && window.innerWidth <= 820) {
+          setMobileView("cart");
+        }
+        if (shouldStopMic) {
+          stopListening();
+        }
+        if (shouldPrintAfter) {
+          triggerGenerateBill(true);
+        }
+      }
+
+      function addBotConversation(raw, source, actions, replyText, tone) {
+        state.conversation.push({
+          id: Date.now() + Math.random(),
+          at: new Date().toISOString(),
+          source, raw, actions, replyText, tone
+        });
+        if (state.conversation.length > 100) state.conversation.shift();
+
+        const liveTextEl = document.getElementById("liveText");
+        const feedbackEl = document.getElementById("liveFeedback");
+        liveTextEl.classList.remove("interim");
+        liveTextEl.textContent = `"${raw}"`;
+        feedbackEl.className = "live-sub" + (tone === "error" ? " error" : tone === "warn" ? " warn" : "");
+        feedbackEl.textContent = `🤖 ${replyText}`;
+
+        saveAll();
+        syncMetaInputs();
+        renderAll();
+
+        if (actions.some(a => a.type === "add")) showToast(replyText, "success");
+        else if (actions.some(a => a.type === "del")) showToast(replyText, "warn");
+        else if (actions.some(a => a.type === "upd")) showToast(replyText, "info");
+        else if (tone === "error") showToast("Could not understand", "error");
+
+        // Bump mobile cart badge on item change
+        if (actions.some(a => ["add", "del", "upd"].includes(a.type))) {
+          const b = document.getElementById("mobCartBadge");
+          b.classList.remove("bump");
+          void b.offsetWidth;
+          b.classList.add("bump");
+        }
+
+        speak(replyText);
+      }
+
+      // =========================================================================
+      // 4. CART / BILL OPERATIONS
+      // =========================================================================
+      function addToBillInternal(menuItem, qty) {
+        const idx = state.items.findIndex(i => i.id === menuItem.id);
+        if (idx > -1) state.items[idx].qty = round2(state.items[idx].qty + qty);
+        else state.items.push({ id: menuItem.id, name: menuItem.name, unit: menuItem.unit, price: menuItem.price, qty: round2(qty) });
+        lastFlashIds.add(menuItem.id);
+      }
+
+      function setBillQtyInternal(menuItem, qty) {
+        const idx = state.items.findIndex(i => i.id === menuItem.id);
+        if (idx > -1) state.items[idx].qty = round2(qty);
+        else state.items.push({ id: menuItem.id, name: menuItem.name, unit: menuItem.unit, price: menuItem.price, qty: round2(qty) });
+        lastFlashIds.add(menuItem.id);
+      }
+
+      function removeFromBillInternal(menuItem, qtyOrNull) {
+        const idx = state.items.findIndex(i => i.id === menuItem.id);
+        if (idx === -1) return 0;
+        const curr = state.items[idx].qty;
+        if (qtyOrNull === null || qtyOrNull >= curr) {
+          state.items.splice(idx, 1);
+          if (state.lastAddedItemId === menuItem.id) {
+            state.lastAddedItemId = state.items.length ? state.items[state.items.length - 1].id : null;
+          }
+          return curr;
+        }
+        state.items[idx].qty = round2(curr - qtyOrNull);
+        lastFlashIds.add(menuItem.id);
+        return qtyOrNull;
+      }
+
+      function manualAddDish(id, qty = 1) {
+        if (isBillLocked()) {
+          showToast(`🔒 ${state.label} final bill is locked — no changes allowed`, "warn");
+          return;
+        }
+        const item = menuDatabase.find(m => m.id === id);
+        if (!item) return;
+        pushUndoSnapshot();
+        addToBillInternal(item, qty);
+        state.lastAddedItemId = item.id;
+        state.conversation.push({
+          id: Date.now() + Math.random(),
+          at: new Date().toISOString(),
+          source: "tap",
+          raw: `Tapped ${item.name}`,
+          actions: [{ type: "add", label: `+${qty} ${item.name}` }],
+          replyText: `Added ${qty} ${item.name} to ${state.label} (pending). Total is ₹${computeTotals().grandTotal}.`,
+          tone: "ok"
+        });
+        saveAll();
+        renderAll();
+        showToast(`+1 ${item.name} (${state.label})`, "success");
+      }
+
+      function changeItemQty(idx, delta) {
+        if (isBillLocked()) {
+          showToast(`🔒 ${state.label} final bill is locked`, "warn");
+          return;
+        }
+        if (!state.items[idx]) return;
+        pushUndoSnapshot();
+        const next = round2(state.items[idx].qty + delta);
+        if (next <= 0) state.items.splice(idx, 1);
+        else { state.items[idx].qty = next; lastFlashIds.add(state.items[idx].id); }
+        saveAll();
+        renderAll();
+      }
+
+      function deleteItemRow(idx) {
+        if (isBillLocked()) {
+          showToast(`🔒 ${state.label} final bill is locked`, "warn");
+          return;
+        }
+        if (!state.items[idx]) return;
+        pushUndoSnapshot();
+        const removedName = state.items[idx].name;
+        state.items.splice(idx, 1);
+        state.lastAddedItemId = state.items.length ? state.items[state.items.length - 1].id : null;
+        saveAll();
+        renderAll();
+        showToast(`Removed ${removedName}`, "warn");
+      }
+
+      function computeTotals() {
+        return computeTotalsFor(state);
+      }
+
+      function archiveCurrentBill() {
+        if (state.items.length === 0) return null;
+        const record = {
+          billNo: state.billNo,
+          createdAt: state.createdAt,
+          closedAt: new Date().toISOString(),
+          orderType: state.orderType,
+          tableNo: state.tableNo,
+          label: state.label,
+          customerName: state.customerName || "Walk-in Guest",
+          paymentMode: state.paymentMode,
+          items: JSON.parse(JSON.stringify(state.items)),
+          discountValue: state.discountValue,
+          discountType: state.discountType,
+          gstEnabled: state.gstEnabled,
+          totals: computeTotals(),
+          conversation: state.conversation.map(c => ({ at: c.at, raw: c.raw, source: c.source, actions: c.actions, replyText: c.replyText }))
+        };
+        const existingIdx = billsHistory.findIndex(b => b.billNo === state.billNo);
+        if (existingIdx > -1) billsHistory[existingIdx] = record;
+        else billsHistory.unshift(record);
+        if (billsHistory.length > 200) billsHistory.pop();
+        return record;
+      }
+
+      function startNewBill(silent = false) {
+        const currentInfo = { key: state.key, label: state.label, tableNo: state.tableNo, orderType: state.orderType };
+        const archived = archiveCurrentBill();
+        settings.nextBillNo = Math.max(settings.nextBillNo + 1, (state.billNo || 1000) + 1);
+        tables[activeTableKey] = createFreshBillState(settings.nextBillNo, currentInfo);
+        state = tables[activeTableKey];
+        undoStacks[activeTableKey] = [];
+        updateUndoButton();
+        saveAll();
+        syncMetaInputs();
+        renderAll();
+        if (!silent) {
+          showToast(archived ? `Saved ${currentInfo.label} #${archived.billNo} • New #${state.billNo}` : `New bill on ${currentInfo.label} #${state.billNo}`, "success");
+          document.getElementById("liveText").textContent = `${currentInfo.label} ready for the next customer.`;
+          document.getElementById("liveFeedback").className = "live-sub";
+          document.getElementById("liveFeedback").textContent = "Tap the mic and speak the order.";
+        }
+        return archived;
+      }
+
+      function triggerGenerateBill(fromVoice = false) {
+        if (state.items.length === 0) {
+          showToast(`${state.label} is vacant — cannot generate a bill`, "warn");
+          return false;
+        }
+        // LOCK the bill permanently once Final Bill is generated!
+        const wasAlreadyFinal = Boolean(state.finalized);
+        if (!wasAlreadyFinal) {
+          state.finalized = true;
+          state.finalizedAt = new Date().toISOString();
+          undoStacks[activeTableKey] = [];
+        }
+
+        document.getElementById("billDate").textContent = formatDateTime(state.finalizedAt || new Date().toISOString());
+        document.getElementById("printHotelName").textContent = settings.hotelName || "Hotel";
+        const meta = [`Bill #${state.billNo}`, state.orderType];
+        if (state.tableNo) meta.push(`Table ${state.tableNo}`);
+        if (state.customerName) meta.push(state.customerName);
+        meta.push("FINAL BILL");
+        document.getElementById("printMetaLine").innerHTML = meta.map(p => `<span>${escapeHtml(p)}</span>`).join("");
+
+        const t = computeTotals();
+        const dl = document.getElementById("printDiscountLine");
+        if (t.discount > 0) {
+          dl.style.display = "flex";
+          document.getElementById("printDiscountLabel").textContent = state.discountType === "percent" ? `Discount (${state.discountValue}%)` : "Discount";
+          document.getElementById("printDiscountAmount").textContent = t.discount.toFixed(2);
+        } else dl.style.display = "none";
+
+        document.getElementById("printPaymentLine").style.display = "flex";
+        document.getElementById("printPaymentText").textContent = state.paymentMode;
+
+        archiveCurrentBill();
+        saveAll();
+        renderAll();
+
+        if (!fromVoice || settings.autoPrint) window.print();
+        else showToast(wasAlreadyFinal ? `Reprint Final Bill #${state.billNo}` : `🔒 Final Bill #${state.billNo} locked (₹${t.grandTotal})`, "success");
+        return true;
+      }
+
+      // =========================================================================
+      // 5. WEB SPEECH API (SINGLE-TURN DEFAULT, AUTO-STOP, NO DUPLICATES)
+      // =========================================================================
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      function resetSilenceTimer() {
+        clearTimeout(silenceTimer);
+        if (!settings.continuous) {
+          silenceTimer = setTimeout(() => {
+            if (isListening) {
+              stopListening();
+              document.getElementById("liveText").classList.remove("interim");
+              document.getElementById("liveText").textContent = "No voice detected — mic stopped.";
+              document.getElementById("liveFeedback").className = "live-sub warn";
+              document.getElementById("liveFeedback").textContent = "Tap the mic whenever you're ready.";
+            }
+          }, SILENCE_AUTO_STOP_MS);
+        }
+      }
+
+      function setupRecognition() {
+        if (!SpeechRecognition) {
+          document.getElementById("micSubtitle").textContent = "Voice not supported in this browser. Open in Chrome/Edge.";
+          document.getElementById("micBtn").disabled = true;
+          return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          sessionHandledFinal = false;
+          updateMicUI();
+          resetSilenceTimer();
+        };
+
+        recognition.onend = () => {
+          clearTimeout(silenceTimer);
+          isListening = false;
+          updateMicUI();
+          // Only restart automatically if user explicitly opted into Continuous Mode
+          if (settings.continuous && !userStoppedMic && !isSpeaking) {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(() => {
+              if (settings.continuous && !userStoppedMic && !isSpeaking) startListening();
+            }, 400);
+          } else {
+            userStoppedMic = true;
+          }
+        };
+
+        recognition.onerror = (event) => {
+          clearTimeout(silenceTimer);
+          const err = event.error;
+          if (err === "aborted") return;
+          isListening = false;
+          userStoppedMic = true;
+          updateMicUI();
+          const fb = document.getElementById("liveFeedback");
+          const lt = document.getElementById("liveText");
+          if (err === "no-speech") {
+            lt.classList.remove("interim");
+            lt.textContent = "No voice heard — mic stopped.";
+            fb.className = "live-sub warn";
+            fb.textContent = "Tap the mic and speak your order.";
+          } else if (err === "not-allowed" || err === "service-not-allowed") {
+            fb.className = "live-sub error";
+            fb.textContent = "Microphone blocked. Allow mic permission in browser settings.";
+            showToast("Mic permission denied", "error");
+          } else {
+            fb.className = "live-sub error";
+            fb.textContent = `Mic stopped (${err}). Tap to try again.`;
+          }
+        };
+
+        recognition.onresult = (event) => {
+          if (isSpeaking) return; // Ignore any residual echo while speaking
+          resetSilenceTimer();
+
+          // SINGLE-TURN MODE: Stop immediately after first finalized phrase (fixes repeat adding!)
+          if (!settings.continuous) {
+            if (sessionHandledFinal) return;
+            let interim = "";
+            let finalText = "";
+            for (let i = 0; i < event.results.length; i++) {
+              const res = event.results[i];
+              const chunk = (res[0] && res[0].transcript) ? res[0].transcript : "";
+              if (res.isFinal) finalText += chunk + " ";
+              else interim += chunk;
+            }
+            if (interim.trim()) {
+              const lt = document.getElementById("liveText");
+              lt.classList.add("interim");
+              lt.textContent = interim.trim() + " ...";
+            }
+            if (finalText.trim()) {
+              sessionHandledFinal = true;
+              userStoppedMic = true;
+              clearTimeout(silenceTimer);
+              try { recognition.stop(); } catch {}
+              isListening = false;
+              updateMicUI();
+              processVoiceCommand(finalText.trim(), "voice");
+            }
+            return;
+          }
+
+          // CONTINUOUS MODE: Only read strictly NEW finalized indexes
+          let interim = "";
+          let newFinal = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const chunk = (res[0] && res[0].transcript) ? res[0].transcript : "";
+            if (res.isFinal) newFinal += chunk + " ";
+            else interim += chunk;
+          }
+          if (interim.trim()) {
+            const lt = document.getElementById("liveText");
+            lt.classList.add("interim");
+            lt.textContent = interim.trim() + " ...";
+          }
+          if (newFinal.trim()) {
+            processVoiceCommand(newFinal.trim(), "voice");
+          }
+        };
+      }
+
+      function startListening() {
+        if (!recognition) {
+          showToast("Open in Chrome or Edge for live voice", "warn");
+          return;
+        }
+        // Cancel any ongoing speech reply first so mic never hears it
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        isSpeaking = false;
+        userStoppedMic = false;
+        sessionHandledFinal = false;
+        recognition.lang = settings.lang || "en-IN";
+        recognition.continuous = Boolean(settings.continuous);
+        try {
+          recognition.start();
+        } catch {
+          // Restart cleanly if browser was still closing
+          try { recognition.abort(); } catch {}
+          setTimeout(() => {
+            if (!userStoppedMic) {
+              try { recognition.start(); } catch {}
+            }
+          }, 200);
+        }
+      }
+
+      function stopListening() {
+        userStoppedMic = true;
+        clearTimeout(silenceTimer);
+        clearTimeout(restartTimer);
+        if (recognition) {
+          try { recognition.stop(); } catch {}
+        }
+        isListening = false;
+        updateMicUI();
+      }
+
+      function updateMicUI() {
+        const hero = document.getElementById("voiceHero");
+        const dot = document.getElementById("statusDot");
+        const title = document.getElementById("micTitle");
+        const sub = document.getElementById("micSubtitle");
+        const orb = document.getElementById("micOrb");
+        const topStatus = document.getElementById("topStatusText");
+
+        hero.classList.remove("listening", "speaking");
+        dot.classList.remove("live");
+
+        if (isSpeaking) {
+          hero.classList.add("speaking");
+          orb.textContent = "🔊";
+          title.textContent = "Speaking...";
+          sub.textContent = "Tap mic anytime to interrupt & speak.";
+          topStatus.textContent = "Replying";
+        } else if (isListening) {
+          hero.classList.add("listening");
+          dot.classList.add("live");
+          orb.textContent = "⏹";
+          title.textContent = "Listening...";
+          sub.textContent = settings.continuous ? "Continuous mode ON — tap to stop." : "Speak now — mic stops automatically when done.";
+          topStatus.textContent = "Listening";
+        } else {
+          orb.textContent = "🎤";
+          title.textContent = "Tap to Speak";
+          sub.textContent = "Auto-stops after listening. Say add, update, remove, delete, or cart.";
+          topStatus.textContent = "Voice Chatbot Ready";
+        }
+      }
+
+      // =========================================================================
+      // 6. RENDERING
+      // =========================================================================
+      function renderAll() {
+        renderTablesBar();
+        renderMenu();
+        renderBill();
+        renderConversation();
+        updateHistoryBadge();
+      }
+
+      function renderTablesBar() {
+        const strip = document.getElementById("tablesStrip");
+        const keys = getOrderedTableKeys();
+        const s = getTableCountsSummary();
+
+        strip.innerHTML = keys.map(k => {
+          const b = tables[k];
+          const t = computeTotalsFor(b);
+          const status = getTableStatus(b); // vacant (RED) | pending (AMBER) | final (GREEN)
+          const isActive = k === activeTableKey;
+          const shortName = k === "takeaway" ? "Parcel" : `T${b.tableNo}`;
+          const icon = k === "takeaway" ? "🛍️" : "🪑";
+          const tagText = status === "final" ? "FINAL 🔒" : status === "pending" ? "PENDING" : "VACANT";
+          const meta = status === "vacant"
+            ? "Empty"
+            : `${formatQty(t.itemCount)} • ₹${t.grandTotal}`;
+          return `
+            <button type="button" class="table-pill status-${status} ${isActive ? "active" : ""}" data-table-key="${escapeHtml(k)}" title="${escapeHtml(b.label)} — ${tagText}">
+              <div class="table-pill-top"><span>${icon}</span><span>${escapeHtml(shortName)}</span></div>
+              <span class="table-state-tag">${tagText}</span>
+              <div class="table-pill-meta">${meta}</div>
+            </button>`;
+        }).join("") + `<button type="button" id="addTableBtn" class="table-add-btn"><span style="font-size:1.1rem;">＋</span><span>Table</span></button>`;
+
+        document.getElementById("legendVacant").textContent = `🔴 ${s.vacant.length} Vacant`;
+        document.getElementById("legendPending").textContent = `🟡 ${s.pending.length} Pending`;
+        document.getElementById("legendFinal").textContent = `🟢 ${s.final.length} Final`;
+        document.getElementById("openTablesSummary").textContent = `₹${s.openTotal}`;
+        document.getElementById("activeTableTitle").textContent = state.label;
+
+        const mobTablePill = document.getElementById("mobileTablePill");
+        if (mobTablePill) {
+          const st = getTableStatus(state);
+          const dot = st === "final" ? "🟢" : st === "pending" ? "🟡" : "🔴";
+          mobTablePill.textContent = `${dot} ${state.label} (${st.toUpperCase()})`;
+        }
+      }
+
+      function syncMetaInputs() {
+        document.getElementById("hotelNameInput").value = settings.hotelName || "Royal Spice Hotel";
+        document.getElementById("langSelect").value = settings.lang || "en-IN";
+        document.getElementById("continuousToggle").checked = Boolean(settings.continuous);
+        document.getElementById("autoPrintToggle").checked = Boolean(settings.autoPrint);
+        const ttsBtn = document.getElementById("ttsToggleBtn");
+        ttsBtn.classList.toggle("active", Boolean(settings.ttsEnabled));
+        document.getElementById("ttsIcon").textContent = settings.ttsEnabled ? "🔊" : "🔇";
+
+        document.getElementById("orderTypeSelect").value = state.orderType || "Dine-In";
+        document.getElementById("tableInput").value = state.tableNo || "";
+        document.getElementById("customerInput").value = state.customerName || "";
+        document.getElementById("discountInput").value = state.discountValue || 0;
+        document.getElementById("discountTypeSelect").value = state.discountType || "percent";
+        document.getElementById("gstToggle").checked = Boolean(state.gstEnabled);
+        document.querySelectorAll(".pay-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.pay === state.paymentMode));
+      }
+
+      function updateHistoryBadge() {
+        document.getElementById("historyCount").textContent = String(billsHistory.length);
+      }
+
+      function renderMenu() {
+        const categories = ["All", ...new Set(menuDatabase.map(m => m.category || "Other"))];
+        if (!categories.includes(selectedCategory)) selectedCategory = "All";
+        document.getElementById("categoryTabs").innerHTML = categories.map(cat =>
+          `<button type="button" class="cat-tab ${cat === selectedCategory ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+        ).join("");
+
+        const q = document.getElementById("menuSearchInput").value.trim().toLowerCase();
+        const filtered = menuDatabase.filter(item => {
+          if (selectedCategory !== "All" && (item.category || "Other") !== selectedCategory) return false;
+          if (!q) return true;
+          return item.name.toLowerCase().includes(q) || (item.aliases || []).some(a => a.toLowerCase().includes(q));
+        });
+        document.getElementById("menuCountLabel").textContent = `(${filtered.length})`;
+        const qtyMap = new Map(state.items.map(i => [i.id, i.qty]));
+
+        document.getElementById("menuGrid").innerHTML = filtered.length === 0
+          ? `<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:20px;">No dishes found.</div>`
+          : filtered.map(item => `
+            <button type="button" class="menu-card" data-dish-id="${item.id}">
+              ${qtyMap.get(item.id) ? `<span class="menu-card-qty-badge">${formatQty(qtyMap.get(item.id))}</span>` : ""}
+              <div>
+                <div class="menu-card-cat">${escapeHtml(item.category || "Menu")}</div>
+                <div class="menu-card-name">${escapeHtml(item.name)}</div>
+              </div>
+              <div class="menu-card-bottom">
+                <span class="menu-card-price">₹${Number(item.price).toFixed(0)}</span>
+                <span class="menu-card-unit">${escapeHtml(item.unit)}</span>
+              </div>
+            </button>`).join("");
+      }
+
+      function renderBill() {
+        const status = getTableStatus(state);
+        const locked = status === "final";
+
+        document.getElementById("billNoBadge").textContent = `#${state.billNo}`;
+        document.getElementById("billDate").textContent = formatDateTime(state.finalizedAt || state.createdAt);
+
+        const badgeEl = document.getElementById("tableStatusBadge");
+        badgeEl.className = `status-badge ${status}`;
+        badgeEl.textContent = locked ? "Final 🔒" : status === "pending" ? "Pending" : "Vacant";
+
+        const lockBanner = document.getElementById("lockedBanner");
+        lockBanner.classList.toggle("show", locked);
+        document.getElementById("lockedTableName").textContent = state.label;
+
+        // Disable editing controls when Final Bill is locked
+        document.getElementById("customerInput").disabled = locked;
+        document.getElementById("discountInput").disabled = locked;
+        document.getElementById("discountTypeSelect").disabled = locked;
+        document.getElementById("gstToggle").disabled = locked;
+        document.querySelectorAll(".pay-btn").forEach(b => { b.disabled = locked; });
+
+        const tbody = document.getElementById("billBody");
+        if (state.items.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5"><div class="bill-empty"><div class="bill-empty-icon">🔴</div><strong>${escapeHtml(state.label)} is Vacant</strong><small>Say a dish name to start a pending bill. Vacant tables cannot print a bill.</small></div></td></tr>`;
+        } else {
+          tbody.innerHTML = state.items.map((item, idx) => `
+            <tr class="${lastFlashIds.has(item.id) ? "bill-row-flash" : ""}">
+              <td class="item-name-cell"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.unit)}</small></td>
+              <td class="text-center">
+                <div class="qty-stepper no-print">
+                  <button type="button" data-qty-idx="${idx}" data-delta="-1" ${locked ? "disabled" : ""}>−</button>
+                  <span>${formatQty(item.qty)}</span>
+                  <button type="button" data-qty-idx="${idx}" data-delta="1" ${locked ? "disabled" : ""}>+</button>
+                </div>
+                <span class="print-qty">${formatQty(item.qty)}</span>
+              </td>
+              <td class="text-right">₹${Number(item.price).toFixed(0)}</td>
+              <td class="text-right"><strong>₹${round2(item.qty * item.price).toFixed(2)}</strong></td>
+              <td class="no-print text-right"><button type="button" class="del-row-btn" data-del-idx="${idx}" title="Remove" ${locked ? "disabled" : ""}>✕</button></td>
+            </tr>`).join("");
+        }
+        lastFlashIds.clear();
+
+        const t = computeTotals();
+        document.getElementById("itemCountText").textContent = `${formatQty(t.itemCount)} ${t.itemCount === 1 ? "item" : "items"}`;
+        document.getElementById("subTotal").textContent = t.subTotal.toFixed(2);
+        document.getElementById("discountAmount").textContent = t.discount.toFixed(2);
+        document.getElementById("gstTotal").textContent = t.gst.toFixed(2);
+        document.getElementById("cgstAmount").textContent = t.cgst.toFixed(2);
+        document.getElementById("sgstAmount").textContent = t.sgst.toFixed(2);
+        document.getElementById("roundOffText").textContent = (t.roundOff >= 0 ? "+" : "") + "₹" + t.roundOff.toFixed(2);
+        document.getElementById("gstSplitLine").style.display = state.gstEnabled ? "flex" : "none";
+        document.getElementById("grandTotal").textContent = String(t.grandTotal);
+
+        const printBtn = document.getElementById("printBtn");
+        printBtn.disabled = status === "vacant";
+        printBtn.textContent = locked ? "🖨️ Reprint" : "🔒 Final Bill";
+
+        document.getElementById("clearCartBtn").disabled = status === "vacant" || locked;
+        document.getElementById("undoBtn").disabled = locked || getUndoStack().length === 0;
+        document.getElementById("newBillBtn").textContent = locked ? "Free Table" : "New Bill";
+
+        // Update mobile cart badge & mini pill
+        const badge = document.getElementById("mobCartBadge");
+        badge.textContent = formatQty(t.itemCount);
+        badge.style.display = t.itemCount > 0 ? "inline-block" : "none";
+        document.getElementById("mobileCartPill").textContent =
+          `🛒 ${formatQty(t.itemCount)} ${t.itemCount === 1 ? "item" : "items"} • ₹${t.grandTotal}`;
+      }
+
+      function renderConversation() {
+        const feed = document.getElementById("conversationFeed");
+        if (state.conversation.length === 0) {
+          feed.innerHTML = `<div class="conv-empty">Tap the mic and say "Dal Fry", "Remove Dal Fry", "Update Dal Fry to 2", or "Cart".</div>`;
+          return;
+        }
+        feed.innerHTML = state.conversation.map(entry => {
+          const tags = (entry.actions || []).map(a => {
+            const cls = a.type === "add" ? "tag-add" : a.type === "del" ? "tag-del" : a.type === "upd" ? "tag-upd" : a.type === "warn" ? "tag-warn" : "tag-info";
+            return `<span class="tag ${cls}">${escapeHtml(a.label)}</span>`;
+          }).join("");
+          const icon = entry.source === "voice" ? "🎤" : entry.source === "tap" ? "👆" : "⌨️";
+          const bCls = entry.tone === "error" ? "error" : entry.tone === "warn" ? "warn" : "";
+          return `
+            <div class="msg-pair">
+              <div class="bubble user">${icon} ${escapeHtml(entry.raw)} <span class="bubble-time">${formatTime(entry.at)}</span></div>
+              <div class="bubble bot ${bCls}">
+                ${entry.replyText ? `<div class="bot-reply-text">🤖 ${escapeHtml(entry.replyText)}</div>` : ""}
+                <div>${tags}</div>
+              </div>
+            </div>`;
+        }).join("");
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderMenuManagerList() {
+        document.getElementById("menuManagerList").innerHTML = menuDatabase.map(item => `
+          <div class="modal-list-item">
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <span style="color:var(--accent-hover); font-weight:700; margin-left:6px;">₹${item.price}</span>
+              <span style="color:var(--muted); font-size:0.76rem;"> / ${escapeHtml(item.unit)}</span>
+              ${item.aliases?.length ? `<div style="font-size:0.72rem; color:var(--muted);">Aliases: ${escapeHtml(item.aliases.join(", "))}</div>` : ""}
+            </div>
+            <button type="button" class="del-row-btn" data-menu-del="${item.id}">🗑</button>
+          </div>`).join("");
+      }
+
+      function renderHistoryList() {
+        const rev = billsHistory.reduce((s, b) => s + (b.totals?.grandTotal || 0), 0);
+        document.getElementById("historySummaryStats").textContent = `${billsHistory.length} bills • Revenue: ₹${rev}`;
+        document.getElementById("historyList").innerHTML = billsHistory.length === 0
+          ? `<div class="conv-empty">No saved bills yet.</div>`
+          : billsHistory.map((b, idx) => `
+            <div class="history-card">
+              <div class="history-top">
+                <div><strong>Bill #${b.billNo}</strong> <span style="color:var(--muted); font-size:0.76rem;">${escapeHtml(b.orderType)}${b.tableNo ? ` • T${escapeHtml(b.tableNo)}` : ""} • ${escapeHtml(b.paymentMode)}</span></div>
+                <strong style="color:var(--accent-hover);">₹${b.totals?.grandTotal ?? 0}</strong>
+              </div>
+              <div class="history-items">${escapeHtml((b.items || []).map(i => `${formatQty(i.qty)}× ${i.name}`).join(", "))}</div>
+              ${(b.conversation || []).some(c => c.source !== "tap") ? `<div class="history-transcript">💬 ${escapeHtml(b.conversation.filter(c => c.source !== "tap").map(c => `"${c.raw}"`).join(" → "))}</div>` : ""}
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.71rem; color:var(--muted);">${formatDateTime(b.closedAt || b.createdAt)}</span>
+                <button type="button" class="icon-btn" data-load-history="${idx}" style="padding:4px 9px; font-size:0.73rem;">Reopen</button>
+              </div>
+            </div>`).join("");
+      }
+
+      function exportHistoryCsv() {
+        if (!billsHistory.length) { showToast("No bills to export", "warn"); return; }
+        const headers = ["BillNo", "Date", "Type", "Table", "Customer", "Payment", "Items", "Total", "Transcript"];
+        const rows = billsHistory.map(b => [
+          b.billNo, b.closedAt || b.createdAt, b.orderType, b.tableNo, b.customerName, b.paymentMode,
+          (b.items || []).map(i => `${formatQty(i.qty)}x ${i.name}`).join("; "),
+          b.totals?.grandTotal ?? 0,
+          (b.conversation || []).filter(c => c.source !== "tap").map(c => c.raw).join(" | ")
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+        const url = URL.createObjectURL(new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `voicebill-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      // =========================================================================
+      // 7. EVENT LISTENERS
+      // =========================================================================
+      document.getElementById("micBtn").addEventListener("click", () => {
+        if (isListening || !userStoppedMic) stopListening();
+        else startListening();
+      });
+
+      // Mobile table & cart pills
+      document.getElementById("mobileTablePill").addEventListener("click", () => setMobileView("tables"));
+      document.getElementById("mobileCartPill").addEventListener("click", () => setMobileView("cart"));
+
+      // Tables strip click & + Table button — opens that table's bill directly
+      document.getElementById("tablesStrip").addEventListener("click", e => {
+        if (e.target.closest("#addTableBtn")) {
+          // Find next unused numeric table number
+          let nextNum = 1;
+          while (tables[`table-${nextNum}`]) nextNum++;
+          switchTable(String(nextNum), false);
+          if (window.innerWidth <= 820) setMobileView("cart");
+          else document.getElementById("printableBill").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return;
+        }
+        const pill = e.target.closest("[data-table-key]");
+        if (!pill) return;
+        switchTable(pill.dataset.tableKey, false);
+        if (window.innerWidth <= 820) {
+          setMobileView("cart");
+          window.scrollTo({ top: 0, behavior: "instant" });
+        } else {
+          document.getElementById("printableBill").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+
+      document.querySelectorAll(".mob-tab").forEach(btn => {
+        btn.addEventListener("click", () => setMobileView(btn.dataset.mobView));
+      });
+
+      document.getElementById("manualForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const inp = document.getElementById("commandInput");
+        if (!inp.value.trim()) return;
+        processVoiceCommand(inp.value.trim(), "text");
+        inp.value = "";
+      });
+
+      document.querySelectorAll(".quick-chip").forEach(chip => {
+        chip.addEventListener("click", () => processVoiceCommand(chip.dataset.cmd, "text"));
+      });
+
+      document.getElementById("categoryTabs").addEventListener("click", e => {
+        const btn = e.target.closest("[data-cat]");
+        if (!btn) return;
+        selectedCategory = btn.dataset.cat;
+        renderMenu();
+      });
+
+      document.getElementById("menuSearchInput").addEventListener("input", renderMenu);
+
+      document.getElementById("menuGrid").addEventListener("click", e => {
+        const card = e.target.closest("[data-dish-id]");
+        if (card) manualAddDish(Number(card.dataset.dishId), 1);
+      });
+
+      document.getElementById("billBody").addEventListener("click", e => {
+        const qBtn = e.target.closest("[data-qty-idx]");
+        if (qBtn) { changeItemQty(Number(qBtn.dataset.qtyIdx), Number(qBtn.dataset.delta)); return; }
+        const dBtn = e.target.closest("[data-del-idx]");
+        if (dBtn) deleteItemRow(Number(dBtn.dataset.delIdx));
+      });
+
+      document.getElementById("hotelNameInput").addEventListener("input", e => { settings.hotelName = e.target.value; saveAll(); });
+      document.getElementById("langSelect").addEventListener("change", e => { settings.lang = e.target.value; saveAll(); });
+      document.getElementById("ttsToggleBtn").addEventListener("click", () => {
+        settings.ttsEnabled = !settings.ttsEnabled;
+        if (!settings.ttsEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+        saveAll();
+        syncMetaInputs();
+      });
+      document.getElementById("continuousToggle").addEventListener("change", e => {
+        settings.continuous = e.target.checked;
+        saveAll();
+        if (!settings.continuous && isListening) stopListening();
+      });
+      document.getElementById("autoPrintToggle").addEventListener("change", e => { settings.autoPrint = e.target.checked; saveAll(); });
+      document.getElementById("orderTypeSelect").addEventListener("change", e => {
+        if (e.target.value === "Takeaway") {
+          switchTable("takeaway", false);
+        } else if (activeTableKey === "takeaway") {
+          switchTable("1", false);
+        }
+      });
+      document.getElementById("tableInput").addEventListener("change", e => {
+        const val = e.target.value.trim();
+        if (!val) {
+          switchTable("takeaway", false);
+        } else {
+          switchTable(val, false);
+        }
+      });
+      document.getElementById("customerInput").addEventListener("input", e => { if (isBillLocked()) return; state.customerName = e.target.value; saveAll(); });
+      document.getElementById("discountInput").addEventListener("input", e => { if (isBillLocked()) return; state.discountValue = Math.max(0, parseFloat(e.target.value) || 0); saveAll(); renderBill(); });
+      document.getElementById("discountTypeSelect").addEventListener("change", e => { if (isBillLocked()) return; state.discountType = e.target.value; saveAll(); renderBill(); });
+      document.getElementById("gstToggle").addEventListener("change", e => { if (isBillLocked()) return; state.gstEnabled = e.target.checked; saveAll(); renderBill(); });
+      document.getElementById("paymentRow").addEventListener("click", e => {
+        if (isBillLocked()) { showToast("🔒 Final bill is locked", "warn"); return; }
+        const b = e.target.closest("[data-pay]");
+        if (!b) return;
+        state.paymentMode = b.dataset.pay;
+        saveAll();
+        syncMetaInputs();
+      });
+
+      document.getElementById("undoBtn").addEventListener("click", () => {
+        const r = performUndo();
+        showToast(r.msg, r.ok ? "info" : "warn");
+      });
+      document.getElementById("clearCartBtn").addEventListener("click", () => {
+        if (isBillLocked()) { showToast("🔒 Final bill is locked", "warn"); return; }
+        if (!state.items.length) return;
+        pushUndoSnapshot();
+        state.items = [];
+        state.lastAddedItemId = null;
+        saveAll();
+        renderAll();
+        showToast(`${state.label} cleared → Vacant`, "warn");
+      });
+      document.getElementById("newBillBtn").addEventListener("click", () => startNewBill(false));
+      document.getElementById("printBtn").addEventListener("click", () => triggerGenerateBill(false));
+      document.getElementById("clearLogBtn").addEventListener("click", () => { state.conversation = []; saveAll(); renderConversation(); });
+
+      // Modals
+      const openModal = id => document.getElementById(id).classList.add("open");
+      const closeModal = id => document.getElementById(id).classList.remove("open");
+      document.getElementById("helpBtn").addEventListener("click", () => openModal("helpModal"));
+      document.getElementById("menuMgrBtn").addEventListener("click", () => { renderMenuManagerList(); openModal("menuModal"); });
+      document.getElementById("historyBtn").addEventListener("click", () => { renderHistoryList(); openModal("historyModal"); });
+      document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => closeModal(btn.dataset.close)));
+      document.querySelectorAll(".overlay").forEach(ov => ov.addEventListener("click", e => { if (e.target === ov) ov.classList.remove("open"); }));
+
+      document.getElementById("addMenuItemForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const name = document.getElementById("newDishName").value.trim();
+        const price = parseFloat(document.getElementById("newDishPrice").value);
+        if (!name || isNaN(price) || price <= 0) return;
+        const nextId = menuDatabase.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+        menuDatabase.push({
+          id: nextId, name,
+          category: document.getElementById("newDishCategory").value,
+          unit: document.getElementById("newDishUnit").value.trim() || "plate",
+          price: round2(price),
+          aliases: document.getElementById("newDishAliases").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
+        });
+        saveAll();
+        renderMenu();
+        renderMenuManagerList();
+        e.target.reset();
+        document.getElementById("newDishUnit").value = "plate";
+        showToast(`Added "${name}"`, "success");
+      });
+
+      document.getElementById("menuManagerList").addEventListener("click", e => {
+        const d = e.target.closest("[data-menu-del]");
+        if (!d) return;
+        menuDatabase = menuDatabase.filter(i => i.id !== Number(d.dataset.menuDel));
+        saveAll(); renderMenu(); renderMenuManagerList();
+      });
+
+      document.getElementById("resetMenuBtn").addEventListener("click", () => {
+        menuDatabase = JSON.parse(JSON.stringify(DEFAULT_MENU));
+        saveAll(); renderMenu(); renderMenuManagerList();
+        showToast("Default menu restored");
+      });
+
+      document.getElementById("historyList").addEventListener("click", e => {
+        const btn = e.target.closest("[data-load-history]");
+        if (!btn) return;
+        const rec = billsHistory[Number(btn.dataset.loadHistory)];
+        if (!rec) return;
+        const targetInfo = rec.orderType === "Takeaway" || !rec.tableNo ? normalizeTableInfo("takeaway") : normalizeTableInfo(rec.tableNo);
+        tables[targetInfo.key] = {
+          key: targetInfo.key, label: targetInfo.label,
+          billNo: rec.billNo, createdAt: rec.createdAt, orderType: targetInfo.orderType, tableNo: targetInfo.tableNo,
+          finalized: true, finalizedAt: rec.closedAt || rec.createdAt,
+          customerName: rec.customerName === "Walk-in Guest" ? "" : rec.customerName,
+          items: JSON.parse(JSON.stringify(rec.items)),
+          discountValue: rec.discountValue || 0, discountType: rec.discountType || "percent",
+          gstEnabled: rec.gstEnabled !== false, paymentMode: rec.paymentMode || "Cash",
+          conversation: JSON.parse(JSON.stringify(rec.conversation || [])),
+          lastAddedItemId: rec.items.length ? rec.items[rec.items.length - 1].id : null
+        };
+        activeTableKey = targetInfo.key;
+        state = tables[activeTableKey];
+        saveAll(); syncMetaInputs(); renderAll(); closeModal("historyModal");
+        setMobileView("cart");
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", exportHistoryCsv);
+      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+        billsHistory = []; saveAll(); renderHistoryList(); updateHistoryBadge(); showToast("History cleared");
+      });
+
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open"));
+      });
+
+      // Init
+      syncMetaInputs();
+      renderAll();
+      setupRecognition();
+    })();
+  </script>
+</body>
+</html>
